@@ -9,7 +9,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` in progress
 - [x] `.gitignore`, `.env.example`, licenses (MIT OR Apache-2.0)
 - [x] Dockerfile (multi-stage), GitHub Actions CI (fmt, clippy, test)
 - [x] Generic kustomize base in `deploy/`
-- [ ] Create public GitHub repository and push
+- [x] Create public GitHub repository and push
 
 ## Phase 1 – Characters & data
 - [x] Postgres schema: players, characters, progress snapshots, goals
