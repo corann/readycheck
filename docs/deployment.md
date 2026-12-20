@@ -31,6 +31,9 @@ CI builds `ghcr.io/OWNER/readycheck` for **linux/amd64 and linux/arm64** after t
 
 The image holds a single static binary on `distroless/static` (no shell, no libc, about 11 MB).
 To debug inside the pod, use `kubectl debug` with an ephemeral container.
+It runs as the numeric user `65532:65532` (distroless' `nonroot`), and the base pod meets the
+`restricted` Pod Security profile (non-root, read-only root filesystem, no capabilities,
+`RuntimeDefault` seccomp), so it also runs in namespaces that enforce it.
 
 Pin a `sha-…` or version tag in the overlay rather than `latest`, so a rollout is a deliberate
 change. New GHCR packages are private by default: either make the package public (GitHub →

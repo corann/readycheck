@@ -13,5 +13,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=builder /usr/local/bin/readycheck /usr/local/bin/readycheck
-USER nonroot
+# Numeric UID/GID of distroless' "nonroot": Kubernetes can only verify runAsNonRoot for a
+# numeric user, and refuses to start an image whose USER is a name.
+USER 65532:65532
 ENTRYPOINT ["/usr/local/bin/readycheck"]

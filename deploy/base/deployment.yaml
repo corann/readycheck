@@ -16,8 +16,13 @@ spec:
       labels:
         app.kubernetes.io/name: readycheck
     spec:
+      # Meets the "restricted" Pod Security profile. 65532 is distroless' nonroot user.
       securityContext:
         runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
       # SIGTERM closes the Discord connection; give it a moment.
       terminationGracePeriodSeconds: 15
       containers:
