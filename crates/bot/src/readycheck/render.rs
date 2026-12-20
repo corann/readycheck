@@ -100,7 +100,10 @@ impl View {
         description.push_str(&format!("Started by <@{}>", rc.initiator_id));
         let (title, colour) = match rc.closed {
             None => {
-                description.push_str(&format!(" · closes <t:{}:R>", rc.deadline.timestamp()));
+                description.push_str(&format!(
+                    "\n**Start <t:{0}:t>** (<t:{0}:R>) · answers close then",
+                    rc.deadline.timestamp()
+                ));
                 (
                     "Readycheck – who's in tonight?",
                     serenity::Colour::DARK_GREEN,

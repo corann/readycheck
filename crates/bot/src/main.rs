@@ -61,6 +61,7 @@ async fn main() -> anyhow::Result<()> {
         blizzard,
         region: config.wow_region,
         expansion_id: config.raiderio_expansion_id,
+        timezone: config.timezone,
         season: RwLock::new(None),
         quest_lines: RwLock::new(None),
         gateway_connected: std::sync::atomic::AtomicBool::new(false),

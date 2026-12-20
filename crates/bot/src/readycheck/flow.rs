@@ -118,7 +118,7 @@ async fn sweep_once(http: &serenity::Http, app: &App) -> anyhow::Result<()> {
             if !waiting.is_empty() {
                 let mentions: Vec<String> = waiting.iter().map(|id| format!("<@{id}>")).collect();
                 let text = format!(
-                    "{} – are you in tonight? The readycheck closes <t:{}:R>.",
+                    "{} – are you in tonight? We start <t:{1}:t> (<t:{1}:R>).",
                     mentions.join(" "),
                     view.rc.deadline.timestamp()
                 );

@@ -10,9 +10,10 @@ const HOW_IT_WORKS: &str = "\
 (`Name1, Name2`); `same_account: True` also finds your other characters in the guild. \
 Fix roles with `/char roles`.
 **2.** Optional: report your Mythic+ key with `/key set` and your delves with `/char delves`.
-**3.** Someone starts `/readycheck`. Press **I'm in**, pick the character(s) you'd play \
+**3.** Someone starts `/readycheck`, optionally with the time we aim to start \
+(`start: 20:00`). Press **I'm in**, pick the character(s) you'd play \
 and what you feel like doing.
-**4.** When everyone has answered (or time is up), the bot suggests what helps the most \
+**4.** When everyone has answered (or at the start time), the bot suggests what helps the most \
 characters. Once keys are reported, Mythic+ suggestions only use keys the group actually has.
 **5.** `/progress` shows what each character still needs.";
 

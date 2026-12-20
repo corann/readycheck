@@ -26,13 +26,14 @@ Status legend: `[x]` done · `[ ]` open · `[~]` in progress
 - [ ] Back off and retry on HTTP 429 (currently logged and skipped until the next sync)
 
 ## Phase 2 – Readycheck flow
-- [x] `/readycheck [minutes] [note]` posts a status embed and pings the regulars
+- [x] `/readycheck [start] [note]` posts a status embed and pings the regulars; `start` is the
+  planned start time (e.g. `20:00`, in `TIMEZONE`), and the readycheck closes then
 - [x] Buttons: "I'm in" (character multi-select, then preference select), "Not tonight", "Close"
 - [x] Live-updating embed as answers arrive; answers can be changed while open
 - [x] Close when all regulars answered, on timeout, or manually (initiator or Manage Server)
 - [x] Guests may join but are not awaited
 - [x] Persist readycheck state in Postgres; a 30 s sweep closes expired ones, also after restarts
-- [x] Reminder ping to regulars who have not answered, 10 min before the deadline
+- [x] Reminder ping to regulars who have not answered, 10 min before the start time
 - [x] Closing summary: who is in with which characters, wishes and available roles
 - [ ] Test the full flow with the group on Discord
 

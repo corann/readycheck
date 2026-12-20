@@ -27,6 +27,9 @@ pub struct Config {
     /// Address of the health endpoint for Kubernetes probes; set it empty to disable.
     #[serde(default = "default_health_addr", deserialize_with = "empty_as_none")]
     pub health_addr: Option<std::net::SocketAddr>,
+    /// Time zone in which `/readycheck start:20:00` is meant (IANA name, e.g. `Europe/Berlin`).
+    #[serde(default = "default_timezone", deserialize_with = "parse_timezone")]
+    pub timezone: chrono_tz::Tz,
 }
 
 /// Treat unset and blank variables (`FOO=` in `.env`) as `None`.
@@ -48,6 +51,20 @@ fn default_expansion() -> u32 {
 
 fn default_sync_interval() -> u64 {
     60
+}
+
+fn default_timezone() -> chrono_tz::Tz {
+    chrono_tz::Europe::Berlin
+}
+
+fn parse_timezone<'de, D: Deserializer<'de>>(d: D) -> Result<chrono_tz::Tz, D::Error> {
+    let name = String::deserialize(d)?;
+    let name = name.trim();
+    if name.is_empty() {
+        return Ok(default_timezone());
+    }
+    name.parse()
+        .map_err(|_| serde::de::Error::custom(format!("unknown time zone {name:?}")))
 }
 
 fn default_health_addr() -> Option<std::net::SocketAddr> {
@@ -72,6 +89,7 @@ impl std::fmt::Debug for Config {
             .field("sync_interval_minutes", &self.sync_interval_minutes)
             .field("dev_guild_id", &self.dev_guild_id.is_some())
             .field("health_addr", &self.health_addr)
+            .field("timezone", &self.timezone)
             .finish()
     }
 }
@@ -108,6 +126,20 @@ mod tests {
         assert_eq!(c.dev_guild_id, Some(123));
         assert_eq!(c.blizzard_client_id.as_deref(), Some("abc"));
         assert!(parse(&[("DEV_GUILD_ID", "nope")]).is_err());
+    }
+
+    #[test]
+    fn timezone_defaults_and_parses() {
+        assert_eq!(parse(&[]).unwrap().timezone, chrono_tz::Europe::Berlin);
+        assert_eq!(
+            parse(&[("TIMEZONE", "")]).unwrap().timezone,
+            chrono_tz::Europe::Berlin
+        );
+        assert_eq!(
+            parse(&[("TIMEZONE", "America/New_York")]).unwrap().timezone,
+            chrono_tz::America::New_York
+        );
+        assert!(parse(&[("TIMEZONE", "Mars/Olympus")]).is_err());
     }
 
     #[test]

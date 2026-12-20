@@ -36,12 +36,13 @@ cargo run -p readycheck-bot
 | `DEV_GUILD_ID`           | Register commands only in this guild (instant, for development)|
 | `RUST_LOG`               | Log filter, e.g. `info,readycheck=debug`                       |
 | `HEALTH_ADDR`            | Probe endpoint `/livez`, `/readyz` (default `0.0.0.0:8080`, empty disables) |
+| `TIMEZONE`               | Time zone for `/readycheck start:` times (IANA name, default `Europe/Berlin`) |
 
 ## Commands
 
 | Command                              | What it does                                            |
 |--------------------------------------|---------------------------------------------------------|
-| `/readycheck [minutes] [note]`       | Ask who is in tonight (buttons to join or decline)      |
+| `/readycheck [start] [note]`         | Ask who is in; closes at `start` (e.g. `20:00`, default in 60 min) |
 | `/help [public]`                     | How the bot works and all commands (only you, or everyone) |
 | `/char add <names> <realm> [roles] [same_account]` | Register characters: `Name1, Name2-Other Realm`; `same_account` also offers your other characters from the guild |
 | `/char alts <character>`             | Find your other characters in that character's guild    |

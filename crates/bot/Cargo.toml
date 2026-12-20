@@ -19,6 +19,7 @@ dotenvy.workspace = true
 envy.workspace = true
 futures.workspace = true
 chrono.workspace = true
+chrono-tz.workspace = true
 poise.workspace = true
 reqwest.workspace = true
 serde.workspace = true

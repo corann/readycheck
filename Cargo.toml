@@ -16,6 +16,7 @@ readycheck-storage = { path = "crates/storage" }
 anyhow = "1.0.105"
 csv = "1"
 chrono = { version = "0.4.46", default-features = false, features = ["clock", "serde", "std"] }
+chrono-tz = "0.10"
 dotenvy = "0.15.7"
 envy = "0.4.2"
 futures = "0.3"
