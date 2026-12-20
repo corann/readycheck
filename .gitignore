@@ -1,0 +1,14 @@
+/target
+.env
+.env.*
+!.env.example
+*.local.*
+.idea/
+.vscode/
+.DS_Store
+# private k8s overlays never belong in this public repo
+deploy/overlays/
+.claude/settings.local.json
+
+# local-only list of real and character names that must never be committed
+.private-names

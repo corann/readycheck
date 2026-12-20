@@ -1,0 +1,31 @@
+[package]
+name = "readycheck-bot"
+description = "Discord bot that suggests WoW game-night activities"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "readycheck"
+path = "src/main.rs"
+
+[dependencies]
+readycheck-core.workspace = true
+readycheck-storage.workspace = true
+readycheck-wowapi.workspace = true
+anyhow.workspace = true
+dotenvy.workspace = true
+envy.workspace = true
+futures.workspace = true
+chrono.workspace = true
+poise.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

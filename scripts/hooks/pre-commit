@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Blocks commits that contain names listed in .private-names (gitignored, local only).
+# Enable with: git config core.hooksPath scripts/hooks
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+list="$root/.private-names"
+
+if [[ ! -f "$list" ]]; then
+  echo "pre-commit: warning: $list not found, name check skipped." >&2
+  echo "            Create it (one real or character name per line) to enable the check." >&2
+  exit 0
+fi
+
+# Strip comments, blank lines and surrounding whitespace.
+patterns="$(sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "$list" | grep -v '^$' || true)"
+[[ -z "$patterns" ]] && exit 0
+
+# Added lines of the staged diff plus the staged file paths.
+added="$(git diff --cached --no-color -U0 --diff-filter=ACMR | grep '^+' | grep -v '^+++' || true)"
+paths="$(git diff --cached --name-only --diff-filter=ACMR)"
+
+hits="$(printf '%s\n%s\n' "$added" "$paths" | grep -i -w -F -f <(printf '%s\n' "$patterns") || true)"
+if [[ -n "$hits" ]]; then
+  echo "pre-commit: blocked – staged changes contain a name from .private-names:" >&2
+  printf '%s\n' "$hits" | sed 's/^/  /' >&2
+  echo "Replace it with an invented name. Do not use --no-verify." >&2
+  exit 1
+fi

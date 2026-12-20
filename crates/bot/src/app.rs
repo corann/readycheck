@@ -1,0 +1,25 @@
+use std::sync::Arc;
+
+use readycheck_core::{Region, Season};
+use readycheck_storage::Store;
+use readycheck_wowapi::blizzard::BlizzardClient;
+use readycheck_wowapi::raiderio::RaiderIoClient;
+use readycheck_wowapi::wago::QuestLines;
+use tokio::sync::RwLock;
+
+/// Shared application state, available to commands and background jobs.
+pub struct App {
+    pub store: Store,
+    /// Shared HTTP client (generic User-Agent, timeouts).
+    pub http: reqwest::Client,
+    pub raiderio: RaiderIoClient,
+    pub blizzard: Option<BlizzardClient>,
+    pub region: Region,
+    pub expansion_id: u32,
+    /// Current Mythic+ season, refreshed by the sync job.
+    pub season: RwLock<Option<Season>>,
+    /// The game's quest lines, loaded at startup and refreshed daily.
+    pub quest_lines: RwLock<Option<Arc<QuestLines>>>,
+}
+
+pub type Data = Arc<App>;

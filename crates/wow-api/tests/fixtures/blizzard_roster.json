@@ -1,0 +1,21 @@
+{
+  "guild": { "name": "Example Guild", "id": 777 },
+  "members": [
+    {
+      "character": {
+        "name": "Testchar", "id": 12345, "level": 90,
+        "realm": { "id": 3702, "slug": "argent-dawn" },
+        "playable_class": { "id": 2 }, "playable_race": { "id": 1 }
+      },
+      "rank": 0
+    },
+    {
+      "character": {
+        "name": "Fixturemage", "id": 12346, "level": 80,
+        "realm": { "id": 1305, "slug": "kazzak" },
+        "playable_class": { "id": 8 }, "playable_race": { "id": 7 }
+      },
+      "rank": 4
+    }
+  ]
+}

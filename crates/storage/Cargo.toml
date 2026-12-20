@@ -1,0 +1,20 @@
+[package]
+name = "readycheck-storage"
+description = "PostgreSQL persistence for the Readycheck bot"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+readycheck-core.workspace = true
+chrono.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tokio.workspace = true

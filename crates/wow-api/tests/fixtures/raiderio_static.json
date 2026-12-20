@@ -1,0 +1,20 @@
+{
+  "seasons": [
+    {
+      "slug": "season-tst-2", "name": "TST Season 2", "is_main_season": true,
+      "starts": { "eu": "2026-08-19T04:00:00Z", "us": "2026-08-18T15:00:00Z" },
+      "ends": { "eu": null, "us": null },
+      "dungeons": [ { "short_name": "AOF", "name": "Altar of Fangs" }, { "short_name": "MR", "name": "Murder Row" } ]
+    },
+    {
+      "slug": "season-tst-2-break-the-meta", "name": "Event", "is_main_season": false,
+      "starts": { "eu": "2026-12-01T04:00:00Z" }, "ends": { "eu": "2027-01-01T04:00:00Z" },
+      "dungeons": []
+    },
+    {
+      "slug": "season-tst-1", "name": "TST Season 1", "is_main_season": true,
+      "starts": { "eu": "2026-03-25T04:00:00Z" }, "ends": { "eu": "2026-08-19T04:00:00Z" },
+      "dungeons": [ { "short_name": "OLD", "name": "Old Dungeon" } ]
+    }
+  ]
+}

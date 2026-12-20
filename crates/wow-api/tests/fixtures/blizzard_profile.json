@@ -1,0 +1,16 @@
+{
+  "id": 12345,
+  "name": "Testchar",
+  "level": 90,
+  "realm": { "id": 3702, "name": "Argent Dawn", "slug": "argent-dawn" },
+  "character_class": { "id": 2, "name": "Paladin" },
+  "active_spec": { "id": 66, "name": "Protection" },
+  "guild": {
+    "key": { "href": "https://eu.api.blizzard.com/data/wow/guild/argent-dawn/example-guild" },
+    "name": "Example Guild",
+    "id": 777,
+    "realm": { "id": 3702, "name": "Argent Dawn", "slug": "argent-dawn" },
+    "faction": { "type": "ALLIANCE", "name": "Alliance" },
+    "slug": "example-guild"
+  }
+}

@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: readycheck
+          POSTGRES_PASSWORD: readycheck
+          POSTGRES_DB: readycheck
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U readycheck"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://readycheck:readycheck@localhost:5432/readycheck
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --all-targets --all-features --locked -- -D warnings
+      # Unit tests plus the Postgres integration tests (ignored without a database).
+      # Live API tests are skipped: they need network access to third-party APIs.
+      - run: cargo test --all --locked
+      - run: cargo test -p readycheck-storage --locked -- --include-ignored

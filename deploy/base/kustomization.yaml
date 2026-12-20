@@ -1,0 +1,8 @@
+# Generic base. Create a private overlay that sets the namespace, image tag,
+# the real Secret and ConfigMap values. Do not commit those here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - configmap.yaml
+  - secret.example.yaml

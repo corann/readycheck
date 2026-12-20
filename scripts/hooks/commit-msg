@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Blocks commit messages that contain names listed in .private-names.
+set -euo pipefail
+list="$(git rev-parse --show-toplevel)/.private-names"
+[[ -f "$list" ]] || exit 0
+patterns="$(sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "$list" | grep -v '^$' || true)"
+[[ -z "$patterns" ]] && exit 0
+if grep -v '^#' "$1" | grep -q -i -w -F -f <(printf '%s\n' "$patterns"); then
+  echo "commit-msg: blocked – commit message contains a name from .private-names." >&2
+  exit 1
+fi

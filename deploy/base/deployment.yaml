@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: readycheck
+  labels:
+    app.kubernetes.io/name: readycheck
+spec:
+  replicas: 1 # a Discord gateway connection must not run twice
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: readycheck
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: readycheck
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: readycheck
+          image: ghcr.io/OWNER/readycheck:latest
+          envFrom:
+            - configMapRef:
+                name: readycheck-config
+            - secretRef:
+                name: readycheck-secrets
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]

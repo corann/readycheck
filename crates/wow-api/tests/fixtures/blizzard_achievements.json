@@ -1,0 +1,8 @@
+{
+  "total_quantity": 3,
+  "achievements": [
+    { "id": 1001, "achievement": { "id": 1001, "name": "Done" }, "completed_timestamp": 1765000000000 },
+    { "id": 1002, "achievement": { "id": 1002, "name": "In progress" }, "criteria": { "id": 5, "is_completed": false } },
+    { "id": 1003, "achievement": { "id": 1003, "name": "Also done" }, "completed_timestamp": 1765000001000 }
+  ]
+}

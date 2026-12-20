@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: readycheck-config
+data:
+  WOW_REGION: eu
+  RUST_LOG: info
+  RAIDERIO_EXPANSION_ID: "11"
+  SYNC_INTERVAL_MINUTES: "60"
