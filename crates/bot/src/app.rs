@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 
 use readycheck_core::{Region, Season};
 use readycheck_storage::Store;
@@ -20,6 +21,8 @@ pub struct App {
     pub season: RwLock<Option<Season>>,
     /// The game's quest lines, loaded at startup and refreshed daily.
     pub quest_lines: RwLock<Option<Arc<QuestLines>>>,
+    /// Whether the Discord gateway is connected (for the readiness probe).
+    pub gateway_connected: AtomicBool,
 }
 
 pub type Data = Arc<App>;

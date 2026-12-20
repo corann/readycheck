@@ -24,6 +24,9 @@ pub struct Config {
     /// Register slash commands in this guild only (instant), instead of globally.
     #[serde(default, deserialize_with = "empty_as_none")]
     pub dev_guild_id: Option<u64>,
+    /// Address of the health endpoint for Kubernetes probes; set it empty to disable.
+    #[serde(default = "default_health_addr", deserialize_with = "empty_as_none")]
+    pub health_addr: Option<std::net::SocketAddr>,
 }
 
 /// Treat unset and blank variables (`FOO=` in `.env`) as `None`.
@@ -47,6 +50,10 @@ fn default_sync_interval() -> u64 {
     60
 }
 
+fn default_health_addr() -> Option<std::net::SocketAddr> {
+    Some(std::net::SocketAddr::from(([0, 0, 0, 0], 8080)))
+}
+
 impl Config {
     pub fn from_env() -> anyhow::Result<Self> {
         Ok(envy::from_env::<Config>()?)
@@ -64,6 +71,7 @@ impl std::fmt::Debug for Config {
             .field("raiderio_expansion_id", &self.raiderio_expansion_id)
             .field("sync_interval_minutes", &self.sync_interval_minutes)
             .field("dev_guild_id", &self.dev_guild_id.is_some())
+            .field("health_addr", &self.health_addr)
             .finish()
     }
 }
@@ -100,5 +108,20 @@ mod tests {
         assert_eq!(c.dev_guild_id, Some(123));
         assert_eq!(c.blizzard_client_id.as_deref(), Some("abc"));
         assert!(parse(&[("DEV_GUILD_ID", "nope")]).is_err());
+    }
+
+    #[test]
+    fn health_addr_defaults_and_can_be_disabled() {
+        assert_eq!(
+            parse(&[]).unwrap().health_addr,
+            Some(([0, 0, 0, 0], 8080).into())
+        );
+        assert_eq!(parse(&[("HEALTH_ADDR", "")]).unwrap().health_addr, None);
+        assert_eq!(
+            parse(&[("HEALTH_ADDR", "127.0.0.1:9090")])
+                .unwrap()
+                .health_addr,
+            Some(([127, 0, 0, 1], 9090).into())
+        );
     }
 }

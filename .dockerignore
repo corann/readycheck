@@ -3,3 +3,6 @@ target
 .env
 .env.*
 deploy
+.private-names
+.claude
+*.local.*

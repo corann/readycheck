@@ -18,9 +18,30 @@ spec:
     spec:
       securityContext:
         runAsNonRoot: true
+      # SIGTERM closes the Discord connection; give it a moment.
+      terminationGracePeriodSeconds: 15
       containers:
         - name: readycheck
           image: ghcr.io/OWNER/readycheck:latest
+          ports:
+            - name: health
+              containerPort: 8080
+          # Liveness only checks that the process responds, so a Discord or database outage
+          # does not cause restart loops. Readiness also needs the gateway and the database.
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: health
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            failureThreshold: 4
           envFrom:
             - configMapRef:
                 name: readycheck-config

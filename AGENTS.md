@@ -43,6 +43,9 @@ Key concepts:
 - **Same-account discovery** (`core::account`, `bot::alts`) compares achievement timestamps with
   the guild roster; players confirm the matches before anything is added.
 - **Goals** are stored per guild as JSON (`goals` table); no rows means `Goal::defaults()`.
+- **Operations:** `bot::health` serves `/livez` and `/readyz` on `HEALTH_ADDR` for k8s probes;
+  SIGTERM closes the gateway cleanly; migrations run on startup. Deployment guide:
+  `docs/deployment.md`.
 
 ## Data sources
 
@@ -88,7 +91,9 @@ podman build -t readycheck .         # this machine uses Podman, not Docker
   `crates/storage/migrations`; never edit a migration once it has been deployed, add a new one.
 - API response fixtures live in `crates/wow-api/tests/fixtures` and use invented characters.
 - API details and quirks are documented in `docs/data-sources.md`; update it when you learn more.
-- Async runtime: tokio. HTTP: reqwest with rustls (no OpenSSL).
+- Async runtime: tokio. HTTP: reqwest 0.12 (the version serenity uses, so it exists only once)
+  with rustls and the `ring` provider; no OpenSSL, no aws-lc. Keep it that way: the image is a
+  static musl binary on `distroless/static`, and a second TLS or crypto stack doubles the size.
 - Containers: use `podman` locally (no Docker daemon on the dev machine); the Dockerfile stays OCI-compatible for both.
 - Configuration only through environment variables (`.env` locally, ConfigMap/Secret in k8s).
 

@@ -35,6 +35,7 @@ cargo run -p readycheck-bot
 | `SYNC_INTERVAL_MINUTES`  | Background sync interval (default `60`, minimum `5`)           |
 | `DEV_GUILD_ID`           | Register commands only in this guild (instant, for development)|
 | `RUST_LOG`               | Log filter, e.g. `info,readycheck=debug`                       |
+| `HEALTH_ADDR`            | Probe endpoint `/livez`, `/readyz` (default `0.0.0.0:8080`, empty disables) |
 
 ## Commands
 
@@ -61,8 +62,10 @@ cargo run -p readycheck-bot
 podman build -t readycheck .   # or: docker build -t readycheck .
 ```
 
-`deploy/` contains a generic kustomize base. Create your own overlay with the real Secret and
-ConfigMap values; do not commit them.
+CI publishes the image as `ghcr.io/OWNER/readycheck` (`latest` and `sha-…` from `main`,
+version tags from `v*` tags). `deploy/` contains a generic kustomize base with probes; your
+private overlay adds the namespace, image tag, Secret and database. See
+[docs/deployment.md](docs/deployment.md).
 
 ## License
 

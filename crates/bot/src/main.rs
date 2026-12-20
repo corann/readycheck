@@ -5,6 +5,7 @@ mod app;
 mod commands;
 mod config;
 mod goals;
+mod health;
 mod readycheck;
 mod sync;
 
@@ -62,7 +63,16 @@ async fn main() -> anyhow::Result<()> {
         expansion_id: config.raiderio_expansion_id,
         season: RwLock::new(None),
         quest_lines: RwLock::new(None),
+        gateway_connected: std::sync::atomic::AtomicBool::new(false),
     });
+    if let Some(addr) = config.health_addr {
+        let app = app.clone();
+        tokio::spawn(async move {
+            if let Err(e) = health::serve(addr, app).await {
+                tracing::error!(error = %e, %addr, "health endpoint failed");
+            }
+        });
+    }
 
     let sync_interval = Duration::from_secs(config.sync_interval_minutes.max(5) * 60);
     let dev_guild = config.dev_guild_id.map(serenity::GuildId::new);
@@ -70,7 +80,12 @@ async fn main() -> anyhow::Result<()> {
     let framework = poise::Framework::builder()
         .options(poise::FrameworkOptions {
             commands: commands::all(),
-            event_handler: |fctx, event| Box::pin(readycheck::interactions::on_event(fctx, event)),
+            event_handler: |fctx, event| {
+                Box::pin(async move {
+                    health::on_event(fctx.user_data, event);
+                    readycheck::interactions::on_event(fctx, event).await
+                })
+            },
             on_error: |err| {
                 Box::pin(async move {
                     if let poise::FrameworkError::Command { error, ctx, .. } = &err {
@@ -103,9 +118,38 @@ async fn main() -> anyhow::Result<()> {
         .framework(framework)
         .await?;
 
+    let shard_manager = client.shard_manager.clone();
     tokio::select! {
         res = client.start() => res?,
-        _ = tokio::signal::ctrl_c() => tracing::info!("shutting down"),
+        () = shutdown_signal() => {
+            tracing::info!("shutting down");
+            // Close the gateway connection cleanly so Discord marks the bot offline at once.
+            shard_manager.shutdown_all().await;
+        }
     }
     Ok(())
+}
+
+/// Ctrl-C locally, SIGTERM from Kubernetes.
+async fn shutdown_signal() {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{SignalKind, signal};
+        match signal(SignalKind::terminate()) {
+            Ok(mut term) => {
+                tokio::select! {
+                    _ = tokio::signal::ctrl_c() => {}
+                    _ = term.recv() => {}
+                }
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, "cannot listen for SIGTERM");
+                let _ = tokio::signal::ctrl_c().await;
+            }
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = tokio::signal::ctrl_c().await;
+    }
 }

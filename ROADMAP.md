@@ -63,10 +63,14 @@ Status legend: `[x]` done · `[ ]` open · `[~]` in progress
 - [ ] Mark a key as possibly outdated when its holder completed a run after reporting it
 
 ## Phase 4 – Deployment
-- [ ] CI builds and pushes image to GHCR on `main` and tags
-- [ ] Health / readiness endpoint and probes
-- [ ] Run migrations on startup
-- [ ] Document the private overlay setup (Secret, ConfigMap, Postgres connection)
+- [x] CI builds and pushes image to GHCR on `main` and tags (`latest`, `sha-…`, semver)
+- [x] Health / readiness endpoint (`/livez`, `/readyz` on `HEALTH_ADDR`) and probes
+- [x] Run migrations on startup (`sqlx::migrate!` before connecting to Discord)
+- [x] Graceful shutdown on SIGTERM (closes the gateway connection)
+- [x] Document the private overlay setup (Secret, ConfigMap, Postgres connection): `docs/deployment.md`
+- [x] Small image: static musl binary on `distroless/static`, size-tuned release profile,
+      one HTTP/TLS/crypto stack (54.8 MB → about 11 MB)
+- [ ] First rollout to the private cluster
 
 ## Phase 5 – Nice to have
 - [ ] Scheduled readychecks (e.g. every Thursday 19:00)

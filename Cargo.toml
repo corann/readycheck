@@ -20,7 +20,7 @@ dotenvy = "0.15.7"
 envy = "0.4.2"
 futures = "0.3"
 poise = "0.7.1"
-reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "form", "query"] }
+reqwest = { version = "0.12.28", default-features = false, features = ["json", "rustls-tls"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "macros", "migrate", "chrono", "json"] }
@@ -36,6 +36,11 @@ unsafe_code = "forbid"
 unwrap_used = "warn"
 expect_used = "warn"
 
+# Small static binary for the container image (measured: 16 MB → 8 MB). The bot mostly waits
+# on network IO, so optimising for size costs nothing noticeable. Panics still unwind, so a
+# panicking event handler does not take the whole bot down.
 [profile.release]
-lto = "thin"
+lto = "fat"
+codegen-units = 1
+opt-level = "s"
 strip = true

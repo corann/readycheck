@@ -1,8 +1,11 @@
-# Generic base. Create a private overlay that sets the namespace, image tag,
-# the real Secret and ConfigMap values. Do not commit those here.
+# Generic base. A private overlay sets the namespace, the image and provides the
+# Secret `readycheck-secrets` (see docs/deployment.md and secret.example.yaml).
+# The Secret is deliberately not a resource here, so the base never deploys placeholders.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/name: readycheck
 resources:
   - deployment.yaml
   - configmap.yaml
-  - secret.example.yaml
