@@ -21,7 +21,8 @@ in a separate, private repository. Never commit those values here.
 
 ## Image
 
-CI builds `ghcr.io/OWNER/readycheck` after the checks pass:
+CI builds `ghcr.io/OWNER/readycheck` for **linux/amd64 and linux/arm64** after the checks pass
+(each natively on its own runner, merged into one multi-arch tag, so nodes pull the right one):
 
 | Trigger           | Tags                                  |
 |-------------------|---------------------------------------|
