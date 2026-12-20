@@ -1,0 +1,8 @@
+{
+  "_links": { "self": { "href": "https://eu.api.blizzard.com/data/wow/realm/index?namespace=dynamic-eu" } },
+  "realms": [
+    { "key": { "href": "https://eu.api.blizzard.com/data/wow/realm/1?namespace=dynamic-eu" }, "name": "Kazzak", "id": 1, "slug": "kazzak" },
+    { "key": { "href": "https://eu.api.blizzard.com/data/wow/realm/2?namespace=dynamic-eu" }, "name": "Argent Dawn", "id": 2, "slug": "argent-dawn" },
+    { "key": { "href": "https://eu.api.blizzard.com/data/wow/realm/3?namespace=dynamic-eu" }, "name": "Kel'Thuzad", "id": 3, "slug": "kelthuzad" }
+  ]
+}

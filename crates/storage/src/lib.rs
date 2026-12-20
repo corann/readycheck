@@ -6,6 +6,7 @@ mod keystones;
 mod players;
 mod progress;
 mod readychecks;
+mod settings;
 
 pub use keystones::StoredKeystone;
 pub use progress::StoredProgress;

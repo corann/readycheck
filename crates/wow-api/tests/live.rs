@@ -69,3 +69,31 @@ async fn live_quest_lines() {
     println!("{named} with a name");
     assert!(lines.lines.values().all(|l| !l.quests.is_empty()));
 }
+
+#[tokio::test]
+#[ignore = "hits the live Blizzard API; needs BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET"]
+async fn live_realms() {
+    let (Ok(client_id), Ok(client_secret)) = (
+        std::env::var("BLIZZARD_CLIENT_ID"),
+        std::env::var("BLIZZARD_CLIENT_SECRET"),
+    ) else {
+        eprintln!("Blizzard credentials not set, skipping");
+        return;
+    };
+    let http = reqwest::Client::builder()
+        .user_agent(readycheck_wowapi::USER_AGENT)
+        .build()
+        .unwrap();
+    let blizzard = readycheck_wowapi::blizzard::BlizzardClient::new(
+        http,
+        Region::Eu,
+        readycheck_wowapi::blizzard::BlizzardCredentials {
+            client_id,
+            client_secret,
+        },
+    );
+    let realms = blizzard.realms().await.unwrap();
+    println!("{} realms, e.g. {:?}", realms.len(), &realms[..3]);
+    assert!(realms.len() > 100);
+    assert!(realms.iter().any(|r| r.slug == "argent-dawn"));
+}

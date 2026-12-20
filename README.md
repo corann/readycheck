@@ -44,13 +44,14 @@ cargo run -p readycheck-bot
 |--------------------------------------|---------------------------------------------------------|
 | `/readycheck [start] [note]`         | Ask who is in; closes at `start` (e.g. `20:00`, default in 60 min) |
 | `/help [public]`                     | How the bot works and all commands (only you, or everyone) |
-| `/char add <names> <realm> [roles] [same_account]` | Register characters: `Name1, Name2-Other Realm`; `same_account` also offers your other characters from the guild |
+| `/char add <names> [realm] [roles] [same_account]` | Register characters: `Name1, Name2-Other Realm`; the realm autocompletes and defaults to the server's; `same_account` also offers your other characters from the guild |
 | `/char alts <character>`             | Find your other characters in that character's guild    |
 | `/char roles`, `/char remove`, `/char list` | Manage your characters                           |
 | `/char delves <character> <runs>`    | Report this week's delves (no API exists for them)      |
 | `/key set <character> <dungeon> <level>` | Report the key a character holds; Mythic+ suggestions then use only reported keys |
 | `/key clear <character>`, `/key list [public]` | Remove a key, show everyone's keys this week   |
 | `/suggest`                           | Suggestions for the current or last readycheck          |
+| `/settings realm [realm] [clear]`    | Default realm for `/char add` in this server (needs Manage Server) |
 | `/goals ...`                         | What the group works towards (needs Manage Server); `/goals questline` picks one of the game's quest lines by name; `/goals quest <name> <ids>` takes the chain's quest ids in order, `1001, 1002\|2002, 1003` (`\|` = faction variants) |
 | `/progress [player]`                 | What each character still needs                         |
 | `/sync [all]`                        | Refresh progress data now                               |

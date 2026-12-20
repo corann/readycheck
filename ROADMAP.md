@@ -61,6 +61,8 @@ Status legend: `[x]` done · `[ ]` open · `[~]` in progress
       progress like 3/7 and a Wowhead link to the next quest in `/progress`
 - [x] `/goals questline`: pick one of the game's quest lines by name (data from wago.tools),
       the quests are filled in automatically
+- [x] Default realm per server (`/settings realm`, Manage Server); realm options autocomplete
+      from the Blizzard realm list (or registered characters) and tolerate sloppy spelling
 - [ ] Mark a key as possibly outdated when its holder completed a run after reporting it
 
 ## Phase 4 – Deployment

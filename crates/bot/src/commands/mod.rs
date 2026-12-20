@@ -5,12 +5,16 @@ mod key;
 mod player;
 mod progress;
 mod readycheck;
+mod settings;
 mod suggest;
 mod sync;
 
-use poise::serenity_prelude as serenity;
+use std::sync::Arc;
 
-use crate::app::Data;
+use poise::serenity_prelude as serenity;
+use readycheck_core::realm::{self, Realm};
+
+use crate::app::{App, Data};
 
 pub type Error = anyhow::Error;
 pub type Context<'a> = poise::Context<'a, Data, Error>;
@@ -25,6 +29,7 @@ pub fn all() -> Vec<poise::Command<Data, Error>> {
         player::player(),
         progress::progress(),
         readycheck::readycheck(),
+        settings::settings(),
         suggest::suggest(),
         sync::sync(),
     ]
@@ -42,6 +47,45 @@ async fn reply_private(ctx: Context<'_>, text: impl Into<String>) -> Result<(), 
     ctx.send(poise::CreateReply::default().content(text).ephemeral(true))
         .await?;
     Ok(())
+}
+
+/// Realms to suggest and to correct spelling against: the region's realm list from Blizzard, or
+/// without Blizzard credentials the realms of registered characters.
+async fn realm_list(app: &App) -> Result<Arc<Vec<Realm>>, Error> {
+    let realms = app.realms.read().await.clone();
+    if !realms.is_empty() {
+        return Ok(realms);
+    }
+    Ok(Arc::new(app.store.known_realms().await?))
+}
+
+/// Autocomplete for realm options; the server's default realm comes first. The value is the
+/// realm's name, so typing a realm by hand keeps working.
+async fn autocomplete_realm(
+    ctx: Context<'_>,
+    partial: &str,
+) -> serenity::CreateAutocompleteResponse {
+    let app = ctx.data();
+    let default = match ctx.guild_id() {
+        Some(g) => app.store.guild_default_realm(g.get()).await.ok().flatten(),
+        None => None,
+    };
+    let realms = realm_list(app).await.unwrap_or_else(|e| {
+        tracing::warn!(error = %e, "realm autocomplete failed");
+        Arc::default()
+    });
+    let mut matches: Vec<&Realm> = realm::search(&realms, partial, 25);
+    if let Some(default) = &default
+        && (partial.trim().is_empty() || matches.iter().any(|r| r.slug == default.slug))
+    {
+        matches.retain(|r| r.slug != default.slug);
+        matches.insert(0, default);
+        matches.truncate(25);
+    }
+    let choices = matches
+        .into_iter()
+        .map(|r| serenity::AutocompleteChoice::new(r.name.clone(), r.name.clone()));
+    serenity::CreateAutocompleteResponse::new().set_choices(choices.collect())
 }
 
 /// Autocomplete over the invoking user's characters; the value is the character id.
@@ -63,4 +107,39 @@ async fn autocomplete_own_character(
         }
     };
     serenity::CreateAutocompleteResponse::new().set_choices(choices)
+}
+
+#[cfg(test)]
+mod tests {
+    /// Discord rejects the whole command registration if any of these limits is broken, which
+    /// would only show up when the bot starts.
+    #[test]
+    fn commands_fit_discord_limits() {
+        let commands = poise::builtins::create_application_commands(&super::all());
+        let json = serde_json::to_value(&commands).unwrap();
+        fn check(v: &serde_json::Value, path: &str) {
+            let name = v["name"].as_str().unwrap_or_default();
+            let path = format!("{path}/{name}");
+            assert!(
+                (1..=32).contains(&name.len())
+                    && name
+                        .chars()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || "-_".contains(c)),
+                "bad name {path}"
+            );
+            if let Some(d) = v["description"].as_str() {
+                assert!(
+                    (1..=100).contains(&d.chars().count()),
+                    "description of {path} is {} chars",
+                    d.chars().count()
+                );
+            }
+            for o in v["options"].as_array().into_iter().flatten() {
+                check(o, &path);
+            }
+        }
+        for c in json.as_array().unwrap() {
+            check(c, "");
+        }
+    }
 }

@@ -7,7 +7,9 @@ use readycheck_core::{Character, CharacterId, NewCharacter, Role, realm};
 use readycheck_storage::Error as StoreError;
 use readycheck_wowapi::Error as ApiError;
 
-use super::{Context, Error, autocomplete_own_character, reply_private};
+use super::{
+    Context, Error, autocomplete_own_character, autocomplete_realm, realm_list, reply_private,
+};
 use crate::alts::{self, DiscoverError};
 use crate::app::{App, Data};
 use crate::sync;
@@ -32,7 +34,9 @@ pub async fn char(_ctx: Context<'_>) -> Result<(), Error> {
 async fn add(
     ctx: Context<'_>,
     #[description = "Name(s), comma separated; Name-Realm for another realm"] names: String,
-    #[description = "Realm, e.g. Argent Dawn"] realm: String,
+    #[description = "Realm (default: the server's, see /settings realm)"]
+    #[autocomplete = "autocomplete_realm"]
+    realm: Option<String>,
     #[description = "Roles you play, e.g. tank,dps (default: current spec)"] roles: Option<String>,
     #[description = "Also look for your other characters in the guild (same account)"]
     same_account: Option<bool>,
@@ -44,10 +48,23 @@ async fn add(
         Ok(r) => r,
         Err(msg) => return reply_private(ctx, msg).await,
     };
-    let entries = match parse_names(&names, &realm) {
+    let default_realm = match realm {
+        Some(r) => Some(r),
+        None => match ctx.guild_id() {
+            Some(g) => app
+                .store
+                .guild_default_realm(g.get())
+                .await?
+                .map(|r| r.name),
+            None => None,
+        },
+    };
+    let entries = match parse_names(&names, default_realm.as_deref()) {
         Ok(e) => e,
         Err(msg) => return reply_private(ctx, msg).await,
     };
+    // Correct the spelling of realms against the known list ("argentdawn" → Argent Dawn).
+    let known = realm_list(app).await?;
 
     let author = ctx.author();
     app.store
@@ -58,7 +75,8 @@ async fn add(
     // First character that is (now) registered to the author, to search its account from.
     let mut source: Option<(String, String)> = None;
     for (name, realm) in &entries {
-        let realm_slug = realm::slugify(realm);
+        let realm_slug =
+            realm::resolve(&known, realm).map_or_else(|| realm::slugify(realm), |r| r.slug.clone());
         let outcome = add_one(
             app,
             author.id.get(),
@@ -120,7 +138,7 @@ async fn alts(
 }
 
 /// Split `"A, B-Other Realm"` into `(name, realm)` pairs, defaulting to `default_realm`.
-fn parse_names(input: &str, default_realm: &str) -> Result<Vec<(String, String)>, String> {
+fn parse_names(input: &str, default_realm: Option<&str>) -> Result<Vec<(String, String)>, String> {
     let mut out: Vec<(String, String)> = Vec::new();
     for entry in input
         .split([',', ';', '\n'])
@@ -130,7 +148,15 @@ fn parse_names(input: &str, default_realm: &str) -> Result<Vec<(String, String)>
         // Character names cannot contain '-', so the first one separates the realm.
         let (name, realm) = match entry.split_once('-') {
             Some((n, r)) => (n.trim(), r.trim()),
-            None => (entry, default_realm.trim()),
+            None => match default_realm.map(str::trim).filter(|r| !r.is_empty()) {
+                Some(r) => (entry, r),
+                None => {
+                    return Err(format!(
+                        "Which realm is **{entry}** on? Add `realm:` or write `{entry}-Realm`. \
+                         An admin can set a default with `/settings realm`."
+                    ));
+                }
+            },
         };
         if name.is_empty() || name.contains(char::is_whitespace) || realm.is_empty() {
             return Err(format!(
@@ -514,7 +540,7 @@ mod tests {
     fn parses_names_and_realms() {
         let got = parse_names(
             "Testchar, Examplepriest-Kazzak ; testchar\nFixturemage",
-            "Argent Dawn",
+            Some("Argent Dawn"),
         )
         .unwrap();
         assert_eq!(
@@ -525,18 +551,22 @@ mod tests {
                 ("Fixturemage".to_owned(), "Argent Dawn".to_owned()),
             ]
         );
-        let realm_with_space = parse_names("Testchar-Argent Dawn", "Kazzak").unwrap();
+        let realm_with_space = parse_names("Testchar-Argent Dawn", Some("Kazzak")).unwrap();
         assert_eq!(realm_with_space[0].1, "Argent Dawn");
+        // Without a default realm every name needs its own.
+        assert!(parse_names("Testchar-Kazzak", None).is_ok());
+        let err = parse_names("Testchar", None).unwrap_err();
+        assert!(err.contains("/settings realm"), "{err}");
     }
 
     #[test]
     fn rejects_bad_names() {
-        assert!(parse_names(" , ", "Kazzak").is_err());
-        assert!(parse_names("Two Words", "Kazzak").is_err());
+        assert!(parse_names(" , ", Some("Kazzak")).is_err());
+        assert!(parse_names("Two Words", Some("Kazzak")).is_err());
         let many = (0..11)
             .map(|i| format!("Testchar{i}"))
             .collect::<Vec<_>>()
             .join(",");
-        assert!(parse_names(&many, "Kazzak").is_err());
+        assert!(parse_names(&many, Some("Kazzak")).is_err());
     }
 }

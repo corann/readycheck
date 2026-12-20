@@ -64,6 +64,7 @@ async fn main() -> anyhow::Result<()> {
         timezone: config.timezone,
         season: RwLock::new(None),
         quest_lines: RwLock::new(None),
+        realms: RwLock::new(std::sync::Arc::new(Vec::new())),
         gateway_connected: std::sync::atomic::AtomicBool::new(false),
     });
     if let Some(addr) = config.health_addr {
@@ -107,7 +108,7 @@ async fn main() -> anyhow::Result<()> {
                     None => poise::builtins::register_globally(ctx, commands).await?,
                 }
                 sync::spawn_background(app.clone(), sync_interval);
-                sync::spawn_quest_lines(app.clone());
+                sync::spawn_daily_data(app.clone());
                 readycheck::flow::spawn_sweep(ctx.http.clone(), app.clone());
                 Ok(app)
             })

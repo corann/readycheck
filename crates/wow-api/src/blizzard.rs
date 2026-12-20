@@ -79,6 +79,11 @@ impl BlizzardClient {
 
     /// GET `https://{region}.api.blizzard.com/{segments}` in the profile namespace.
     async fn get<T: DeserializeOwned>(&self, segments: &[&str]) -> Result<T> {
+        self.get_in("profile", segments).await
+    }
+
+    /// GET `https://{region}.api.blizzard.com/{segments}` in `{namespace}-{region}`.
+    async fn get_in<T: DeserializeOwned>(&self, namespace: &str, segments: &[&str]) -> Result<T> {
         let mut url = reqwest::Url::parse(&format!(
             "https://{}.api.blizzard.com",
             self.region.as_str()
@@ -93,7 +98,7 @@ impl BlizzardClient {
             .get(url)
             .bearer_auth(token)
             .query(&[
-                ("namespace", format!("profile-{}", self.region.as_str())),
+                ("namespace", format!("{namespace}-{}", self.region.as_str())),
                 ("locale", "en_GB".to_owned()),
             ])
             .send()
@@ -145,6 +150,15 @@ impl BlizzardClient {
         Ok(resp.timestamps())
     }
 
+    /// All realms of the region, sorted by name (dynamic namespace: the list changes when
+    /// realms are added or merged).
+    pub async fn realms(&self) -> Result<Vec<readycheck_core::realm::Realm>> {
+        let resp: RealmIndex = self
+            .get_in("dynamic", &["data", "wow", "realm", "index"])
+            .await?;
+        Ok(resp.into_realms())
+    }
+
     /// Members of a guild.
     pub async fn guild_roster(
         &self,
@@ -155,6 +169,35 @@ impl BlizzardClient {
             .get(&["data", "wow", "guild", realm_slug, guild_slug, "roster"])
             .await?;
         Ok(resp.members.into_iter().map(|m| m.character).collect())
+    }
+}
+
+/// Response of `/data/wow/realm/index`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct RealmIndex {
+    #[serde(default)]
+    realms: Vec<RealmEntry>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct RealmEntry {
+    name: String,
+    slug: String,
+}
+
+impl RealmIndex {
+    /// The realms, sorted by name.
+    pub fn into_realms(self) -> Vec<readycheck_core::realm::Realm> {
+        let mut realms: Vec<_> = self
+            .realms
+            .into_iter()
+            .map(|r| readycheck_core::realm::Realm {
+                name: r.name,
+                slug: r.slug,
+            })
+            .collect();
+        realms.sort_by(|a, b| a.name.cmp(&b.name));
+        realms
     }
 }
 

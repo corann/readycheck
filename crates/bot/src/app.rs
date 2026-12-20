@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
+use readycheck_core::realm::Realm;
 use readycheck_core::{Region, Season};
 use readycheck_storage::Store;
 use readycheck_wowapi::blizzard::BlizzardClient;
@@ -23,6 +24,9 @@ pub struct App {
     pub season: RwLock<Option<Season>>,
     /// The game's quest lines, loaded at startup and refreshed daily.
     pub quest_lines: RwLock<Option<Arc<QuestLines>>>,
+    /// All realms of the region from the Blizzard API (empty without Blizzard credentials),
+    /// for realm autocomplete; loaded at startup and refreshed daily.
+    pub realms: RwLock<Arc<Vec<Realm>>>,
     /// Whether the Discord gateway is connected (for the readiness probe).
     pub gateway_connected: AtomicBool,
 }

@@ -43,6 +43,8 @@ Key concepts:
 - **Same-account discovery** (`core::account`, `bot::alts`) compares achievement timestamps with
   the guild roster; players confirm the matches before anything is added.
 - **Goals** are stored per guild as JSON (`goals` table); no rows means `Goal::defaults()`.
+- **Guild settings** (`guild_settings` table, `/settings`): the default realm for `/char add`.
+  Realm inputs autocomplete and resolve through `core::realm` against the Blizzard realm list.
 - **Operations:** `bot::health` serves `/livez` and `/readyz` on `HEALTH_ADDR` for k8s probes;
   SIGTERM closes the gateway cleanly; migrations run on startup. Deployment guide:
   `docs/deployment.md`.

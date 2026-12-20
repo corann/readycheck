@@ -7,7 +7,8 @@ use crate::app::Data;
 
 const HOW_IT_WORKS: &str = "\
 **1.** Register your characters with `/char add`. Several names at once are fine \
-(`Name1, Name2`); `same_account: True` also finds your other characters in the guild. \
+(`Name1, Name2`), and the realm is suggested as you type (admins can set a default with \
+`/settings realm`); `same_account: True` also finds your other characters in the guild. \
 Fix roles with `/char roles`.
 **2.** Optional: report your Mythic+ key with `/key set` and your delves with `/char delves`.
 **3.** Someone starts `/readycheck`, optionally with the time we aim to start \

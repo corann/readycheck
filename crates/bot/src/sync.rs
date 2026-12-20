@@ -169,16 +169,25 @@ pub fn spawn_background(app: Data, interval: Duration) {
     });
 }
 
-/// How often the quest-line tables are downloaded again (they change with game patches).
-const QUEST_LINE_REFRESH: Duration = Duration::from_secs(24 * 60 * 60);
+/// How often game data that changes with patches (quest lines, realms) is downloaded again.
+const DAILY_REFRESH: Duration = Duration::from_secs(24 * 60 * 60);
 
-/// Background job: load the game's quest lines now and once a day.
-pub fn spawn_quest_lines(app: Data) {
+/// Background job: load the game's quest lines and the realm list now and once a day.
+pub fn spawn_daily_data(app: Data) {
     tokio::spawn(async move {
-        let mut ticker = tokio::time::interval(QUEST_LINE_REFRESH);
+        let mut ticker = tokio::time::interval(DAILY_REFRESH);
         ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         loop {
             ticker.tick().await;
+            if let Some(blizzard) = &app.blizzard {
+                match blizzard.realms().await {
+                    Ok(realms) => {
+                        tracing::info!(realms = realms.len(), "realms loaded");
+                        *app.realms.write().await = std::sync::Arc::new(realms);
+                    }
+                    Err(e) => tracing::warn!(error = %e, "loading realms failed"),
+                }
+            }
             match readycheck_wowapi::wago::fetch_quest_lines(&app.http).await {
                 Ok(lines) => {
                     tracing::info!(quest_lines = lines.lines.len(), "quest lines loaded");

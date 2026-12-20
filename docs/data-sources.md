@@ -28,6 +28,11 @@ Findings from phase 1 (December 2026, Midnight season 2). Re-check when a season
     the ids come from Wowhead (the "Series" box on a quest page lists the whole chain), or
     from the game's own quest lines (below).
 
+- Realm list: `GET /data/wow/realm/index` with `namespace=dynamic-eu&locale=en_GB` → name and
+  slug of every realm in the region (268 in EU). Loaded at startup and daily, for realm
+  autocomplete and to correct typed realm names. Without Blizzard credentials the bot suggests
+  the realms of already registered characters instead.
+
 ## Quest lines (wago.tools)
 
 The game client's data tables `QuestLine` (ID, Name_lang) and `QuestLineXQuest` (QuestLineID,

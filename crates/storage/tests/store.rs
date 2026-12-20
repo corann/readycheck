@@ -301,3 +301,37 @@ async fn keystones_per_week(pool: PgPool) {
             .is_empty()
     );
 }
+
+#[sqlx::test(migrations = false)]
+#[ignore = "needs DATABASE_URL"]
+async fn guild_default_realm(pool: PgPool) {
+    use readycheck_core::realm::Realm;
+    let store = Store::from_pool(pool).await.unwrap();
+    let guild = u64::MAX - 3;
+    assert_eq!(store.guild_default_realm(guild).await.unwrap(), None);
+
+    let realm = Realm {
+        name: "Argent Dawn".to_owned(),
+        slug: "argent-dawn".to_owned(),
+    };
+    store
+        .set_guild_default_realm(guild, Some(&realm))
+        .await
+        .unwrap();
+    assert_eq!(store.guild_default_realm(guild).await.unwrap(), Some(realm));
+    assert_eq!(
+        store.guild_default_realm(1).await.unwrap(),
+        None,
+        "per guild"
+    );
+
+    store.set_guild_default_realm(guild, None).await.unwrap();
+    assert_eq!(store.guild_default_realm(guild).await.unwrap(), None);
+
+    // Known realms come from registered characters.
+    store.upsert_player(7, "Player").await.unwrap();
+    store.add_character(&new_char(7, "Testchar")).await.unwrap();
+    let known = store.known_realms().await.unwrap();
+    assert_eq!(known.len(), 1);
+    assert_eq!(known[0].name, "Argent Dawn");
+}

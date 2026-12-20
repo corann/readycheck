@@ -94,3 +94,13 @@ fn wago_quest_lines() {
     assert_eq!(lines.search("part one").count(), 1);
     assert_eq!(lines.search("2").map(|l| l.id).collect::<Vec<_>>(), vec![2]);
 }
+
+#[test]
+fn blizzard_realm_index() {
+    let index: blizzard::RealmIndex =
+        serde_json::from_str(include_str!("fixtures/blizzard_realm_index.json")).unwrap();
+    let realms = index.into_realms();
+    let names: Vec<&str> = realms.iter().map(|r| r.name.as_str()).collect();
+    assert_eq!(names, ["Argent Dawn", "Kazzak", "Kel'Thuzad"]);
+    assert_eq!(realms[2].slug, "kelthuzad");
+}
