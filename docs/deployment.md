@@ -54,8 +54,11 @@ so a new image upgrades the schema by itself. Migrations are only ever added, ne
 Back up the database like any other: it holds players, characters, goals and readychecks; the
 progress snapshots can be re-synced from the APIs.
 
-`DATABASE_URL` format: `postgres://readycheck:<password>@<host>:5432/readycheck`. Add
-`?sslmode=require` if your server enforces TLS.
+`DATABASE_URL` format: `postgres://readycheck:<password>@<host>:5432/readycheck`. If the
+database is not in the same trusted network, add `?sslmode=verify-full` (plus
+`&sslrootcert=/path/to/ca.crt` for a private CA, mounted into the pod). The default, `prefer`,
+silently falls back to an unencrypted connection, and `require` encrypts but does not check whom
+it is talking to.
 
 ## Discord application
 
