@@ -6,7 +6,7 @@ use jiff::Timestamp;
 use readycheck_core::{Dungeon, DungeonBest, Region, Role, Season};
 use serde::Deserialize;
 
-use crate::{Result, check_status};
+use crate::{Result, check_status, send};
 
 const API: &str = "raider.io";
 const BASE_URL: &str = "https://raider.io/api/v1";
@@ -25,7 +25,7 @@ impl RaiderIoClient {
 
     /// Fetch a character's Mythic+ profile. Unknown characters yield [`crate::Error::NotFound`].
     pub async fn profile(&self, realm_slug: &str, name: &str) -> Result<Profile> {
-        let resp = self
+        let request = self
             .http
             .get(format!("{BASE_URL}/characters/profile"))
             .query(&[
@@ -33,9 +33,8 @@ impl RaiderIoClient {
                 ("realm", realm_slug),
                 ("name", name),
                 ("fields", PROFILE_FIELDS),
-            ])
-            .send()
-            .await?;
+            ]);
+        let resp = send(request).await?;
         // Raider.IO answers 400 "Could not find requested character" for unknown characters.
         Ok(check_status(API, resp, &[400, 404])?.json().await?)
     }
@@ -46,12 +45,11 @@ impl RaiderIoClient {
         expansion_id: u32,
         now: Timestamp,
     ) -> Result<Option<Season>> {
-        let resp = self
+        let request = self
             .http
             .get(format!("{BASE_URL}/mythic-plus/static-data"))
-            .query(&[("expansion_id", expansion_id)])
-            .send()
-            .await?;
+            .query(&[("expansion_id", expansion_id)]);
+        let resp = send(request).await?;
         let data: StaticData = check_status(API, resp, &[])?.json().await?;
         Ok(data.current_season(self.region, now))
     }

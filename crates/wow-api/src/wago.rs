@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Error, Result, check_status};
+use crate::{Error, Result, check_status, send};
 
 const API: &str = "wago.tools";
 const BASE: &str = "https://wago.tools/db2";
@@ -129,7 +129,7 @@ fn data_err(e: csv::Error) -> Error {
 /// Download both tables and build the index.
 pub async fn fetch_quest_lines(http: &reqwest::Client) -> Result<QuestLines> {
     let get = |table: &'static str| async move {
-        let resp = http.get(format!("{BASE}/{table}/csv")).send().await?;
+        let resp = send(http.get(format!("{BASE}/{table}/csv"))).await?;
         check_status(API, resp, &[])?
             .text()
             .await

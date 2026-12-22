@@ -10,7 +10,7 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use tokio::sync::Mutex;
 
-use crate::{Error, Result, check_status};
+use crate::{Error, Result, check_status, send};
 
 const API: &str = "blizzard";
 const TOKEN_URL: &str = "https://oauth.battle.net/token";
@@ -60,16 +60,15 @@ impl BlizzardClient {
         {
             return Ok(token.clone());
         }
-        let resp = self
+        let request = self
             .http
             .post(TOKEN_URL)
             .basic_auth(
                 &self.credentials.client_id,
                 Some(&self.credentials.client_secret),
             )
-            .form(&[("grant_type", "client_credentials")])
-            .send()
-            .await?;
+            .form(&[("grant_type", "client_credentials")]);
+        let resp = send(request).await?;
         let token: TokenResponse = check_status(API, resp, &[])?.json().await?;
         // Renew a minute early.
         let valid_until = Instant::now() + Duration::from_secs(token.expires_in.saturating_sub(60));
@@ -93,16 +92,11 @@ impl BlizzardClient {
             .map_err(|()| Error::Url("cannot be a base".to_owned()))?
             .extend(segments);
         let token = self.token().await?;
-        let resp = self
-            .http
-            .get(url)
-            .bearer_auth(token)
-            .query(&[
-                ("namespace", format!("{namespace}-{}", self.region.as_str())),
-                ("locale", "en_GB".to_owned()),
-            ])
-            .send()
-            .await?;
+        let request = self.http.get(url).bearer_auth(token).query(&[
+            ("namespace", format!("{namespace}-{}", self.region.as_str())),
+            ("locale", "en_GB".to_owned()),
+        ]);
+        let resp = send(request).await?;
         Ok(check_status(API, resp, &[404])?.json().await?)
     }
 

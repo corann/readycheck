@@ -23,7 +23,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` in progress
 - [x] Investigate Great Vault and delve progress data → see `docs/data-sources.md` (delves: self-report)
 - [x] `/progress [player]` command showing what each character still needs
 - [x] Verify Blizzard endpoints live (quests and achievements arrive for all characters)
-- [ ] Back off and retry on HTTP 429 (currently logged and skipped until the next sync)
+- [x] Back off and retry on HTTP 429 (honours `Retry-After` up to 30 s)
 
 ## Phase 2 – Readycheck flow
 - [x] `/readycheck [start] [note]` posts a status embed and pings the regulars; `start` is the
