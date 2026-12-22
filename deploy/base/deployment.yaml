@@ -16,6 +16,8 @@ spec:
       labels:
         app.kubernetes.io/name: readycheck
     spec:
+      # The bot never talks to the Kubernetes API.
+      automountServiceAccountToken: false
       # Meets the "restricted" Pod Security profile. 65532 is distroless' nonroot user.
       securityContext:
         runAsNonRoot: true
