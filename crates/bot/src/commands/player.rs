@@ -27,7 +27,8 @@ pub async fn player(_ctx: Context<'_>) -> Result<(), Error> {
 }
 
 /// Mark a player as regular (awaited by readychecks) or guest.
-#[poise::command(slash_command, default_member_permissions = "MANAGE_GUILD")]
+// Discord ignores `default_member_permissions` on subcommands, so the bot has to check itself.
+#[poise::command(slash_command, guild_only, required_permissions = "MANAGE_GUILD")]
 async fn kind(
     ctx: Context<'_>,
     #[description = "Player"] user: serenity::User,

@@ -32,6 +32,7 @@ Key concepts:
   Discord side is in `crates/bot/src/readycheck/`. Component custom ids (`rc:<id>:<action>`) carry
   all state, so buttons keep working after a restart; a 30 s sweep handles timeouts and reminders.
 - Players are global (one friend group per bot instance), readychecks are per guild (one open at a time).
+- Discord ignores `default_member_permissions` on subcommands: use `required_permissions` there.
 - **Suggestion engine** (`core::suggest`) scores each candidate activity by how much the joined
   characters need it (weights at the top of the file) plus a preference bonus. Each player brings
   one character; for M+ it enumerates tank × healer choices and picks the best dps per player.

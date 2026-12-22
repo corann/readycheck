@@ -111,6 +111,30 @@ async fn autocomplete_own_character(
 
 #[cfg(test)]
 mod tests {
+    /// Discord only knows permissions of top-level commands; poise silently drops them on
+    /// subcommands, which would leave an admin command open to everyone.
+    #[test]
+    fn subcommand_permissions_are_enforced_by_the_bot() {
+        for cmd in super::all() {
+            for sub in &cmd.subcommands {
+                assert!(
+                    sub.default_member_permissions.is_empty(),
+                    "/{} {}: use required_permissions",
+                    cmd.name,
+                    sub.name
+                );
+            }
+        }
+        let all = super::all();
+        let player = all.iter().find(|c| c.name == "player").unwrap();
+        let kind = player
+            .subcommands
+            .iter()
+            .find(|c| c.name == "kind")
+            .unwrap();
+        assert!(kind.required_permissions.manage_guild() && kind.guild_only);
+    }
+
     /// Discord rejects the whole command registration if any of these limits is broken, which
     /// would only show up when the bot starts.
     #[test]
