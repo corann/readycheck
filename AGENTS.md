@@ -22,6 +22,9 @@ Cargo workspace, dependency direction is strictly `bot → storage / wow-api →
 | `readycheck-storage`| `crates/storage`  | PostgreSQL via sqlx: repositories and migrations (`crates/storage/migrations`, `sqlx::migrate!`).     |
 | `readycheck-bot`   | `crates/bot`       | Binary: config, poise/serenity commands and components, readycheck state machine, sync scheduler.    |
 
+`vendor/webpki-roots` is a patched root list for the Discord gateway's outdated TLS stack; its
+`lib.rs` says why and when to delete it.
+
 Key concepts:
 - **Player** (Discord user, regular or guest) owns many **Characters** (name, realm, class, roles).
 - **Goals** are config-driven: dungeon level (e.g. +10 timed on every dungeon), rating (e.g. 2000),

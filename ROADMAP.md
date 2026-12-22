@@ -75,6 +75,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` in progress
       one HTTP/TLS/crypto stack (54.8 MB → about 11 MB)
 - [x] Multi-arch image (amd64 + arm64, native runners)
 - [x] Restrict the bot to its own servers (`ALLOWED_GUILD_IDS`)
+- [ ] Drop `vendor/webpki-roots` once serenity uses rustls 0.23 or newer (RUSTSEC-2026-0382)
 - [ ] First rollout to the private cluster
 
 ## Phase 5 – Nice to have

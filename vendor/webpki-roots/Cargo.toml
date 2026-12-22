@@ -1,0 +1,15 @@
+# Replaces webpki-roots 0.26 (see [patch.crates-io] in the root Cargo.toml).
+[package]
+name = "webpki-roots"
+description = "webpki-roots 0.26 without the emSign root, for the Discord gateway connection"
+version = "0.26.11"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+parent = { package = "webpki-roots", version = "1" }
+pki-types = { package = "rustls-pki-types", version = "1", default-features = false }
+
+[lints]
+workspace = true
