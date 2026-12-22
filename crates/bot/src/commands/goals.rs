@@ -250,22 +250,28 @@ async fn autocomplete_goal(
         .enumerate()
         .filter(|(_, g)| g.to_string().to_lowercase().contains(&partial))
         .take(25)
-        .map(|(i, g)| serenity::AutocompleteChoice::new(g.to_string(), i as i64))
+        .map(|(i, g)| serenity::AutocompleteChoice::new(g.to_string(), i as i64 + 1))
         .collect();
     serenity::CreateAutocompleteResponse::new().set_choices(choices)
+}
+
+/// Index of the goal with this number in `/goals list`, which counts from 1.
+fn goal_index(number: i64, len: usize) -> Option<usize> {
+    let index = usize::try_from(number).ok()?.checked_sub(1)?;
+    (index < len).then_some(index)
 }
 
 /// Remove a goal.
 #[poise::command(slash_command)]
 async fn remove(
     ctx: Context<'_>,
-    #[description = "Goal"]
+    #[description = "Goal (or its number in /goals list)"]
     #[autocomplete = "autocomplete_goal"]
     goal: i64,
 ) -> Result<(), Error> {
     let app = ctx.data();
     let mut goals = goals_for(app, Some(guild(&ctx))).await?;
-    let Some(index) = usize::try_from(goal).ok().filter(|&i| i < goals.len()) else {
+    let Some(index) = goal_index(goal, goals.len()) else {
         return reply_private(ctx, "Unknown goal, pick one from the list.").await;
     };
     let removed = goals.remove(index);
@@ -287,4 +293,18 @@ async fn reset(ctx: Context<'_>) -> Result<(), Error> {
         format!("Back to the defaults:\n{}", render(&Goal::defaults())),
     )
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::goal_index;
+
+    #[test]
+    fn goals_are_numbered_from_one() {
+        assert_eq!(goal_index(1, 3), Some(0));
+        assert_eq!(goal_index(3, 3), Some(2));
+        assert_eq!(goal_index(0, 3), None);
+        assert_eq!(goal_index(4, 3), None);
+        assert_eq!(goal_index(-1, 3), None);
+    }
 }
