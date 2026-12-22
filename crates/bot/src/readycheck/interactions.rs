@@ -7,7 +7,7 @@ use readycheck_core::{
 };
 
 use super::flow::{after_answer, close, load_view};
-use super::{Action, custom_id, may_close, parse_custom_id};
+use super::{Action, custom_id, max_characters, may_close, parse_custom_id};
 use crate::app::{App, Data};
 
 /// poise event handler entry point.
@@ -218,6 +218,8 @@ fn character_step(
     chars: &[Character],
     previous: &[CharacterId],
 ) -> serenity::CreateInteractionResponseMessage {
+    let max = max_characters(rc.id, chars);
+    let previous = &previous[..previous.len().min(max)];
     let options: Vec<_> = chars
         .iter()
         .take(25)
@@ -227,7 +229,7 @@ fn character_step(
                 .default_selection(previous.contains(&c.id))
         })
         .collect();
-    let max = options.len() as u8;
+    let max = options.len().min(max) as u8;
     let menu = serenity::CreateSelectMenu::new(
         custom_id(rc.id, &Action::Characters),
         serenity::CreateSelectMenuKind::String { options },
