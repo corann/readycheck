@@ -61,6 +61,7 @@ async fn main() -> anyhow::Result<()> {
         blizzard,
         region: config.wow_region,
         expansion_id: config.raiderio_expansion_id,
+        allowed_guilds: config.allowed_guild_ids,
         timezone: config.timezone,
         season: RwLock::new(None),
         quest_lines: RwLock::new(None),
@@ -82,6 +83,7 @@ async fn main() -> anyhow::Result<()> {
     let framework = poise::Framework::builder()
         .options(poise::FrameworkOptions {
             commands: commands::all(),
+            command_check: Some(|ctx| Box::pin(commands::check_guild(ctx))),
             event_handler: |fctx, event| {
                 Box::pin(async move {
                     health::on_event(fctx.user_data, event);

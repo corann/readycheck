@@ -25,6 +25,9 @@ pub struct Config {
     /// Register slash commands in this guild only (instant), instead of globally.
     #[serde(default, deserialize_with = "empty_as_none")]
     pub dev_guild_id: Option<u64>,
+    /// Servers the bot answers in, comma separated; empty means every server (and DMs).
+    #[serde(default, deserialize_with = "id_list")]
+    pub allowed_guild_ids: Vec<u64>,
     /// Address of the health endpoint for Kubernetes probes; set it empty to disable.
     #[serde(default = "default_health_addr", deserialize_with = "empty_as_none")]
     pub health_addr: Option<std::net::SocketAddr>,
@@ -44,6 +47,16 @@ where
         None | Some("") => Ok(None),
         Some(v) => v.parse().map(Some).map_err(serde::de::Error::custom),
     }
+}
+
+/// Comma-separated Discord ids; blank means none.
+fn id_list<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<u64>, D::Error> {
+    String::deserialize(d)?
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.parse().map_err(serde::de::Error::custom))
+        .collect()
 }
 
 fn default_expansion() -> u32 {
@@ -89,6 +102,7 @@ impl std::fmt::Debug for Config {
             .field("raiderio_expansion_id", &self.raiderio_expansion_id)
             .field("sync_interval_minutes", &self.sync_interval_minutes)
             .field("dev_guild_id", &self.dev_guild_id.is_some())
+            .field("allowed_guilds", &self.allowed_guild_ids.len())
             .field("health_addr", &self.health_addr)
             .field("timezone", &self.timezone.iana_name())
             .finish()
@@ -127,6 +141,16 @@ mod tests {
         assert_eq!(c.dev_guild_id, Some(123));
         assert_eq!(c.blizzard_client_id.as_deref(), Some("abc"));
         assert!(parse(&[("DEV_GUILD_ID", "nope")]).is_err());
+    }
+
+    #[test]
+    fn allowed_guilds_are_a_list() {
+        assert!(parse(&[]).unwrap().allowed_guild_ids.is_empty());
+        let list = |v| parse(&[("ALLOWED_GUILD_IDS", v)]);
+        assert!(list("").unwrap().allowed_guild_ids.is_empty());
+        assert_eq!(list("1, 23,").unwrap().allowed_guild_ids, [1, 23]);
+        // A typo must not silently open the bot to everyone.
+        assert!(list("1,x").is_err());
     }
 
     #[test]

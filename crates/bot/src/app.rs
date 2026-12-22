@@ -18,6 +18,8 @@ pub struct App {
     pub blizzard: Option<BlizzardClient>,
     pub region: Region,
     pub expansion_id: u32,
+    /// Servers the bot answers in; empty means everywhere.
+    pub allowed_guilds: Vec<u64>,
     /// Time zone for start times typed into `/readycheck`.
     pub timezone: jiff::tz::TimeZone,
     /// Current Mythic+ season, refreshed by the sync job.

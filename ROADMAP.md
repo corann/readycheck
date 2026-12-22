@@ -74,6 +74,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` in progress
 - [x] Small image: static musl binary on `distroless/static`, size-tuned release profile,
       one HTTP/TLS/crypto stack (54.8 MB → about 11 MB)
 - [x] Multi-arch image (amd64 + arm64, native runners)
+- [x] Restrict the bot to its own servers (`ALLOWED_GUILD_IDS`)
 - [ ] First rollout to the private cluster
 
 ## Phase 5 – Nice to have

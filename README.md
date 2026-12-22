@@ -34,6 +34,7 @@ cargo run -p readycheck-bot
 | `RAIDERIO_EXPANSION_ID`  | Expansion used for the season lookup (default `11`, Midnight)  |
 | `SYNC_INTERVAL_MINUTES`  | Background sync interval (default `60`, minimum `5`)           |
 | `DEV_GUILD_ID`           | Register commands only in this guild (instant, for development)|
+| `ALLOWED_GUILD_IDS`      | Servers the bot answers in, comma separated (default: all, and DMs) |
 | `RUST_LOG`               | Log filter, e.g. `info,readycheck=debug`                       |
 | `HEALTH_ADDR`            | Probe endpoint `/livez`, `/readyz` (default `0.0.0.0:8080`, empty disables) |
 | `TIMEZONE`               | Time zone for `/readycheck start:` times (IANA name, default `Europe/Berlin`) |

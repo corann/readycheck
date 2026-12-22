@@ -35,6 +35,25 @@ pub fn all() -> Vec<poise::Command<Data, Error>> {
     ]
 }
 
+/// Global check: players are shared between servers, so with `ALLOWED_GUILD_IDS` set the bot
+/// only answers there (and not in DMs, where the server is unknown).
+pub async fn check_guild(ctx: Context<'_>) -> Result<bool, Error> {
+    if guild_allowed(&ctx.data().allowed_guilds, ctx.guild_id().map(|g| g.get())) {
+        return Ok(true);
+    }
+    // Autocomplete requests cannot be answered with a message.
+    let is_command = matches!(ctx, poise::Context::Application(a)
+        if a.interaction_type == poise::CommandInteractionType::Command);
+    if is_command {
+        reply_private(ctx, "This bot is private and only works in its own server.").await?;
+    }
+    Ok(false)
+}
+
+fn guild_allowed(allowed: &[u64], guild: Option<u64>) -> bool {
+    allowed.is_empty() || guild.is_some_and(|g| allowed.contains(&g))
+}
+
 /// Check that the bot is alive.
 #[poise::command(slash_command)]
 async fn ping(ctx: Context<'_>) -> Result<(), Error> {
@@ -111,6 +130,16 @@ async fn autocomplete_own_character(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn guild_allowlist() {
+        use super::guild_allowed;
+        assert!(guild_allowed(&[], Some(1)));
+        assert!(guild_allowed(&[], None));
+        assert!(guild_allowed(&[1, 2], Some(2)));
+        assert!(!guild_allowed(&[1, 2], Some(3)));
+        assert!(!guild_allowed(&[1, 2], None), "DMs");
+    }
+
     /// Discord only knows permissions of top-level commands; poise silently drops them on
     /// subcommands, which would leave an admin command open to everyone.
     #[test]

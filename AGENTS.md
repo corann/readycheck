@@ -31,7 +31,8 @@ Key concepts:
   in Postgres so a pod restart resumes it. Rules (close, reminder) live in `core::readycheck`; the
   Discord side is in `crates/bot/src/readycheck/`. Component custom ids (`rc:<id>:<action>`) carry
   all state, so buttons keep working after a restart; a 30 s sweep handles timeouts and reminders.
-- Players are global (one friend group per bot instance), readychecks are per guild (one open at a time).
+- Players are global (one friend group per bot instance), readychecks are per guild (one open at a
+  time). `ALLOWED_GUILD_IDS` limits the servers the bot answers in.
 - Discord ignores `default_member_permissions` on subcommands: use `required_permissions` there.
 - **Suggestion engine** (`core::suggest`) scores each candidate activity by how much the joined
   characters need it (weights at the top of the file) plus a preference bonus. Each player brings

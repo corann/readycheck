@@ -62,9 +62,13 @@ progress snapshots can be re-synced from the APIs.
 1. Create an application and a bot in the Discord developer portal; copy the bot token.
 2. Invite it with the scopes `bot` and `applications.commands` and the permissions
    **View Channel**, **Send Messages** and **Embed Links** (permission integer `19456`).
-3. Leave `DEV_GUILD_ID` **unset** in production: commands are then registered globally.
+3. Keep strangers out: players and characters are shared by all servers the bot is in, so anyone
+   who can add it to their own server can read them. Turn off **Public Bot** (portal → Bot), and
+   set `ALLOWED_GUILD_IDS` in your overlay's `config.env` to your server's id. The bot then
+   refuses commands everywhere else, including DMs.
+4. Leave `DEV_GUILD_ID` **unset** in production: commands are then registered globally.
    Set it only for a development bot, where guild commands update instantly.
-4. Use a **separate bot token for local development**, or stop the cluster instance while
+5. Use a **separate bot token for local development**, or stop the cluster instance while
    testing locally, for the reason given under "What the base contains".
 
 ## Private overlay
@@ -123,6 +127,7 @@ BLIZZARD_CLIENT_SECRET=...
 ```
 RUST_LOG=info
 SYNC_INTERVAL_MINUTES=60
+ALLOWED_GUILD_IDS=<your server id>
 ```
 
 With `disableNameSuffixHash` a changed Secret or ConfigMap does not restart the pod by itself;
