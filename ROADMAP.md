@@ -35,6 +35,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` in progress
 - [x] Persist readycheck state in Postgres; a 30 s sweep closes expired ones, also after restarts
 - [x] Reminder ping to regulars who have not answered, 10 min before the start time
 - [x] Closing summary: who is in with which characters, wishes and available roles
+- [x] `/readycheck-close` for when the status message is gone; failed summaries are retried
 - [ ] Test the full flow with the group on Discord
 
 ## Phase 3 – Suggestion engine

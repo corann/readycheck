@@ -5,7 +5,8 @@ pub mod interactions;
 mod render;
 pub mod suggestions;
 
-use readycheck_core::{CharacterId, ReadyCheckId};
+use poise::serenity_prelude as serenity;
+use readycheck_core::{CharacterId, ReadyCheck, ReadyCheckId};
 
 /// What a message component (button or select) of a readycheck does.
 /// Encoded in the component's custom id so the bot stays stateless across restarts.
@@ -56,6 +57,15 @@ pub fn parse_custom_id(s: &str) -> Option<(ReadyCheckId, Action)> {
         _ => return None,
     };
     Some((id, action))
+}
+
+/// Only the initiator and members with Manage Server may close a readycheck early.
+pub fn may_close(
+    rc: &ReadyCheck,
+    user_id: u64,
+    permissions: Option<serenity::Permissions>,
+) -> bool {
+    user_id == rc.initiator_id || permissions.is_some_and(|p| p.manage_guild())
 }
 
 /// Link to a message, for "there is already an open readycheck" replies.

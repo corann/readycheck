@@ -7,7 +7,7 @@ use readycheck_core::{
 };
 
 use super::flow::{after_answer, close, load_view};
-use super::{Action, custom_id, parse_custom_id};
+use super::{Action, custom_id, may_close, parse_custom_id};
 use crate::app::{App, Data};
 
 /// poise event handler entry point.
@@ -176,12 +176,8 @@ async fn handle(
             after_answer(http, app, rc).await
         }
         Action::Close => {
-            let can_manage = component
-                .member
-                .as_ref()
-                .and_then(|m| m.permissions)
-                .is_some_and(|p| p.manage_guild());
-            if user_id != rc.initiator_id && !can_manage {
+            let permissions = component.member.as_ref().and_then(|m| m.permissions);
+            if !may_close(&rc, user_id, permissions) {
                 return reply(
                     http,
                     component,

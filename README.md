@@ -44,6 +44,7 @@ cargo run -p readycheck-bot
 | Command                              | What it does                                            |
 |--------------------------------------|---------------------------------------------------------|
 | `/readycheck [start] [note]`         | Ask who is in; closes at `start` (e.g. `20:00`, default in 60 min) |
+| `/readycheck-close`                  | Close the open readycheck, e.g. if its message was deleted (initiator or Manage Server) |
 | `/help [public]`                     | How the bot works and all commands (only you, or everyone) |
 | `/char add <names> [realm] [roles] [same_account]` | Register characters: `Name1, Name2-Other Realm`; the realm autocompletes and defaults to the server's; `same_account` also offers your other characters from the guild |
 | `/char alts <character>`             | Find your other characters in that character's guild    |

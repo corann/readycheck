@@ -29,6 +29,7 @@ pub fn all() -> Vec<poise::Command<Data, Error>> {
         player::player(),
         progress::progress(),
         readycheck::readycheck(),
+        readycheck::readycheck_close(),
         settings::settings(),
         suggest::suggest(),
         sync::sync(),

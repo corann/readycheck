@@ -1,11 +1,12 @@
 use jiff::{SignedDuration, Timestamp};
 use poise::serenity_prelude as serenity;
+use readycheck_core::CloseReason;
 use readycheck_core::starttime::{next_occurrence, parse_clock};
 use readycheck_storage::{Error as StoreError, NewReadyCheck};
 
 use super::{Context, Error, reply_private};
-use crate::readycheck::flow::load_view;
-use crate::readycheck::message_link;
+use crate::readycheck::flow::{close, load_view};
+use crate::readycheck::{may_close, message_link};
 
 /// Without a start time, a readycheck stays open this long.
 const DEFAULT_OPEN: SignedDuration = SignedDuration::from_mins(60);
@@ -50,7 +51,14 @@ pub async fn readycheck(
             .message_id
             .map(|m| message_link(open.guild_id, open.channel_id, m))
             .unwrap_or_default();
-        return reply_private(ctx, format!("There is already an open readycheck: {link}")).await;
+        return reply_private(
+            ctx,
+            format!(
+                "There is already an open readycheck: {link}\n\
+                 If its message is gone, end it with `/readycheck-close`."
+            ),
+        )
+        .await;
     }
 
     let author = ctx.author();
@@ -108,6 +116,28 @@ pub async fn readycheck(
         ),
     )
     .await
+}
+
+/// Close the open readycheck, e.g. if its message was deleted.
+#[poise::command(slash_command, guild_only, rename = "readycheck-close")]
+pub async fn readycheck_close(ctx: Context<'_>) -> Result<(), Error> {
+    ctx.defer_ephemeral().await?;
+    let app = ctx.data();
+    let guild = ctx.guild_id().map(|g| g.get()).unwrap_or_default();
+    let Some(rc) = app.store.open_readycheck_in_guild(guild).await? else {
+        return reply_private(ctx, "There is no open readycheck.").await;
+    };
+    let permissions = ctx.author_member().await.and_then(|m| m.permissions);
+    if !may_close(&rc, ctx.author().id.get(), permissions) {
+        return reply_private(
+            ctx,
+            "Only the person who started the readycheck or an admin can close it.",
+        )
+        .await;
+    }
+    let view = load_view(app, rc).await?;
+    close(ctx.http(), app, view, CloseReason::Manual).await?;
+    reply_private(ctx, "Readycheck closed.").await
 }
 
 /// Discord "Missing Access" (50001) or "Missing Permissions" (50013).
