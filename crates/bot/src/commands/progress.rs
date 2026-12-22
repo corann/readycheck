@@ -2,6 +2,7 @@ use poise::serenity_prelude as serenity;
 use readycheck_core::{CharacterProgress, CharacterState, Goal, GoalStatus, Role, evaluate};
 
 use crate::goals::{delve_runs, eval_context, goals_for};
+use crate::text::{FIELD_LIMIT, fit_lines};
 
 use super::{Context, Error, reply_private};
 
@@ -65,8 +66,7 @@ pub async fn progress(
             "synced <t:{}:R>",
             stored.progress.fetched_at.as_second()
         ));
-        let mut value = lines.join("\n");
-        value.truncate(1024);
+        let value = fit_lines(&lines, FIELD_LIMIT);
         embed = embed.field(title, value, false);
     }
 

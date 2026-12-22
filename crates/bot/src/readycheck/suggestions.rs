@@ -7,6 +7,7 @@ use readycheck_core::{CharacterId, CharacterState};
 use super::render::View;
 use crate::app::App;
 use crate::goals::{delve_runs, eval_context, goals_for};
+use crate::text::{FIELD_LIMIT, fit_lines};
 
 const LIMIT: usize = 3;
 
@@ -112,12 +113,7 @@ pub fn embed(view: &View, computed: &Computed) -> serenity::CreateEmbed {
         if !s.notes.is_empty() {
             lines.push(format!("⚠️ {}", s.notes.join(" · ")));
         }
-        let mut value = lines.join("\n");
-        if value.len() > 1024 {
-            value.truncate(1020);
-            value.push_str(" …");
-        }
-        embed = embed.field(name, value, false);
+        embed = embed.field(name, fit_lines(&lines, FIELD_LIMIT), false);
     }
     embed
 }

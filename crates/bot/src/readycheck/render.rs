@@ -9,6 +9,11 @@ use readycheck_core::{
 };
 
 use super::{Action, custom_id};
+use crate::text::{FIELD_LIMIT, fit_lines};
+
+/// Discord allows 4096 per description, but 6000 for all embeds of a message together; this
+/// leaves room for the suggestions.
+const SUMMARY_LIMIT: usize = 2000;
 
 /// Everything needed to render a readycheck.
 pub struct View {
@@ -126,7 +131,7 @@ impl View {
             .colour(colour)
             .field(
                 format!("Ready ({})", ready.len()),
-                or_dash(&ready.join("\n")),
+                or_dash(&fit_lines(&ready, FIELD_LIMIT)),
                 false,
             );
         let declined = self.declined();
@@ -201,7 +206,7 @@ impl View {
         let embed = serenity::CreateEmbed::new()
             .title(format!("{} ready tonight", joined.len()))
             .colour(serenity::Colour::BLURPLE)
-            .description(self.ready_lines().join("\n"))
+            .description(fit_lines(&self.ready_lines(), SUMMARY_LIMIT))
             .field("Wishes", or_dash(&tally.join(", ")), true)
             .field("Characters can play", or_dash(&roles.join(", ")), true);
         let mut message = serenity::CreateMessage::new()

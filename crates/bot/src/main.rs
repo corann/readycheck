@@ -8,6 +8,7 @@ mod goals;
 mod health;
 mod readycheck;
 mod sync;
+mod text;
 
 use std::sync::Arc;
 use std::time::Duration;
