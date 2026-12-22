@@ -3,6 +3,9 @@
 /// Longest value of an embed field.
 pub const FIELD_LIMIT: usize = 1024;
 
+/// Discord allows 6000 for a whole embed; the rest is for its title and footer.
+const FIELDS_LIMIT: usize = 5700;
+
 /// Length in UTF-16 units: never less than what Discord counts.
 fn len(s: &str) -> usize {
     s.encode_utf16().count()
@@ -40,6 +43,25 @@ pub fn fit_lines(lines: &[String], limit: usize) -> String {
     truncate(&short.join("\n"), limit)
 }
 
+/// Render an embed's fields (title, lines). If they are too long together, each gets an equal
+/// share, so that every field stays visible.
+pub fn fit_fields(fields: Vec<(String, Vec<String>)>) -> Vec<(String, String)> {
+    let render = |limit: usize| -> Vec<(String, String)> {
+        fields
+            .iter()
+            .map(|(title, lines)| {
+                let room = limit.saturating_sub(len(title)).clamp(1, FIELD_LIMIT);
+                (title.clone(), fit_lines(lines, room))
+            })
+            .collect()
+    };
+    let full = render(usize::MAX);
+    if full.iter().map(|(t, v)| len(t) + len(v)).sum::<usize>() <= FIELDS_LIMIT {
+        return full;
+    }
+    render(FIELDS_LIMIT / fields.len().max(1))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -50,6 +72,22 @@ mod tests {
         assert_eq!(truncate("äöüß", 3), "äö…");
         // An emoji counts as two and is never split.
         assert_eq!(truncate("🔑🔑", 3), "🔑…");
+    }
+
+    #[test]
+    fn fields_share_the_embed_limit() {
+        let field = |i| {
+            let lines = vec![format!("goal {i}: {}", "ä".repeat(80)); 6];
+            (format!("Testchar{i}-Argent Dawn – Paladin (dps)"), lines)
+        };
+        let out = fit_fields((0..25).map(field).collect());
+        assert_eq!(out.len(), 25);
+        let total: usize = out.iter().map(|(t, v)| len(t) + len(v)).sum();
+        assert!(total <= FIELDS_LIMIT, "{total}");
+        assert!(out.iter().all(|(_, v)| v.contains("goal")));
+        // Few characters are shown in full.
+        let (_, lines) = field(1);
+        assert_eq!(fit_fields(vec![field(1)])[0].1, lines.join("\n"));
     }
 
     #[test]

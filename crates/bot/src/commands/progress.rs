@@ -2,7 +2,7 @@ use poise::serenity_prelude as serenity;
 use readycheck_core::{CharacterProgress, CharacterState, Goal, GoalStatus, Role, evaluate};
 
 use crate::goals::{delve_runs, eval_context, goals_for};
-use crate::text::{FIELD_LIMIT, fit_lines};
+use crate::text::fit_fields;
 
 use super::{Context, Error, reply_private};
 
@@ -35,6 +35,7 @@ pub async fn progress(
         embed = embed.footer(serenity::CreateEmbedFooter::new(s.name.clone()));
     }
 
+    let mut fields = Vec::new();
     for c in chars.iter().take(25) {
         let title = format!(
             "{} – {} ({})",
@@ -43,7 +44,7 @@ pub async fn progress(
             Role::join(&c.roles, "/")
         );
         let Some(stored) = snapshots.get(&c.id) else {
-            embed = embed.field(title, "not synced yet", false);
+            fields.push((title, vec!["not synced yet".to_owned()]));
             continue;
         };
         let state = CharacterState {
@@ -66,7 +67,9 @@ pub async fn progress(
             "synced <t:{}:R>",
             stored.progress.fetched_at.as_second()
         ));
-        let value = fit_lines(&lines, FIELD_LIMIT);
+        fields.push((title, lines));
+    }
+    for (title, value) in fit_fields(fields) {
         embed = embed.field(title, value, false);
     }
 
