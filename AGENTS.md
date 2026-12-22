@@ -70,6 +70,7 @@ Key concepts:
 ```bash
 cargo fmt --all
 cargo clippy --all-targets --all-features -- -D warnings
+cargo deny check advisories bans sources   # exceptions with reasons: deny.toml
 cargo test --all                     # unit tests; DB and live API tests are #[ignore]d
 
 # Postgres for integration tests and local runs (port 55432, matches .env.example)

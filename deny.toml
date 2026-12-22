@@ -1,0 +1,21 @@
+# cargo deny check advisories bans sources
+
+[advisories]
+# All in rustls 0.22 / rustls-webpki 0.102, which serenity 0.12 uses for the Discord gateway and
+# which get no fixes. Remove the list once serenity uses rustls 0.23 or newer.
+ignore = [
+    { id = "RUSTSEC-2026-0382", reason = "leaked emSign intermediates: vendor/webpki-roots drops that root" },
+    { id = "RUSTSEC-2026-0098", reason = "name constraints: only exploitable with a misissued certificate" },
+    { id = "RUSTSEC-2026-0099", reason = "name constraints: only exploitable with a misissued certificate" },
+    { id = "RUSTSEC-2026-0049", reason = "CRLs are not used" },
+    { id = "RUSTSEC-2026-0104", reason = "CRLs are not used" },
+    { id = "RUSTSEC-2026-0346", reason = "TLS session values are never logged" },
+    { id = "RUSTSEC-2026-0349", reason = "only loses post-quantum key exchange, no authentication bypass" },
+]
+
+[bans]
+multiple-versions = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
