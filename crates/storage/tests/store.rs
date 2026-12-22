@@ -185,6 +185,21 @@ async fn readycheck_lifecycle(pool: PgPool) {
     assert!(store.open_readychecks().await.unwrap().is_empty());
     let closed = store.readycheck(rc.id).await.unwrap().unwrap();
     assert_eq!(closed.closed, Some((at, CloseReason::AllAnswered)));
+
+    // The summary stays pending until it is posted.
+    let from = "2026-12-19T19:00:00Z".parse().unwrap();
+    let pending = store.unposted_summaries(from, at).await.unwrap();
+    assert_eq!(pending, vec![closed]);
+    let earlier = "2026-12-19T19:29:00Z".parse().unwrap();
+    assert!(
+        store
+            .unposted_summaries(from, earlier)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    store.mark_summary_posted(rc.id).await.unwrap();
+    assert!(store.unposted_summaries(from, at).await.unwrap().is_empty());
     // A new one may be opened after closing.
     store.create_readycheck(&new).await.unwrap();
 }

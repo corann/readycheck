@@ -34,6 +34,7 @@ Key concepts:
   in Postgres so a pod restart resumes it. Rules (close, reminder) live in `core::readycheck`; the
   Discord side is in `crates/bot/src/readycheck/`. Component custom ids (`rc:<id>:<action>`) carry
   all state, so buttons keep working after a restart; a 30 s sweep handles timeouts and reminders.
+- Closing sets `summary_pending`; it is cleared once the summary is posted, and the sweep retries.
 - Players are global (one friend group per bot instance), readychecks are per guild (one open at a
   time). `ALLOWED_GUILD_IDS` limits the servers the bot answers in.
 - Discord ignores `default_member_permissions` on subcommands: use `required_permissions` there.

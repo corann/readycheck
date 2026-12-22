@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use jiff::Timestamp;
+use jiff::{SignedDuration, Timestamp};
 use poise::serenity_prelude as serenity;
 use readycheck_core::readycheck::{awaited, close_reason, needs_reminder};
 use readycheck_core::{CloseReason, ReadyCheck};
@@ -11,6 +11,10 @@ use super::render::View;
 use crate::app::{App, Data};
 
 const SWEEP_INTERVAL: Duration = Duration::from_secs(30);
+/// A summary still missing this long after closing failed to post (rather than being in progress).
+const SUMMARY_RETRY_AFTER: SignedDuration = SignedDuration::from_mins(2);
+/// Give up posting a summary after this long, e.g. if the channel is gone.
+const SUMMARY_GIVE_UP: SignedDuration = SignedDuration::from_mins(30);
 
 /// Load everything needed to render `rc`.
 pub async fn load_view(app: &App, rc: ReadyCheck) -> anyhow::Result<View> {
@@ -73,12 +77,21 @@ pub async fn close(
         reason = reason.as_str(),
         "readycheck closed"
     );
-    update_message(http, &view).await?;
+    post_summary(http, app, &view).await
+}
+
+/// Show the readycheck as closed and post the summary with suggestions. If this fails, the sweep
+/// tries again.
+async fn post_summary(http: &serenity::Http, app: &App, view: &View) -> anyhow::Result<()> {
+    // The status message may have been deleted; the summary matters more.
+    if let Err(e) = update_message(http, view).await {
+        tracing::warn!(readycheck = view.rc.id.0, error = %e, "updating the closed readycheck failed");
+    }
     let suggestions = if view.joined().next().is_none() {
         None
     } else {
-        match super::suggestions::compute(app, &view).await {
-            Ok(list) => Some(super::suggestions::embed(&view, &list)),
+        match super::suggestions::compute(app, view).await {
+            Ok(list) => Some(super::suggestions::embed(view, &list)),
             Err(e) => {
                 tracing::error!(error = %e, "computing suggestions failed");
                 None
@@ -88,6 +101,7 @@ pub async fn close(
     serenity::ChannelId::new(view.rc.channel_id)
         .send_message(http, view.summary(suggestions))
         .await?;
+    app.store.mark_summary_posted(view.rc.id).await?;
     Ok(())
 }
 
@@ -100,28 +114,52 @@ pub async fn after_answer(http: &serenity::Http, app: &App, rc: ReadyCheck) -> a
     }
 }
 
-/// One pass over all open readychecks: close expired ones, send due reminders.
+/// One pass: close expired readychecks, send due reminders, retry missing summaries. A failure
+/// of one readycheck does not hold up the others.
 async fn sweep_once(http: &serenity::Http, app: &App) -> anyhow::Result<()> {
     let now = Timestamp::now();
     for rc in app.store.open_readychecks().await? {
-        let view = load_view(app, rc).await?;
-        if let Some(reason) = close_reason(&view.rc, &view.regulars, &view.responses, now) {
-            close(http, app, view, reason).await?;
-        } else if needs_reminder(&view.rc, now)
-            && app.store.mark_readycheck_reminded(view.rc.id).await?
-        {
-            let waiting = view.waiting();
-            if !waiting.is_empty() {
-                let mentions: Vec<String> = waiting.iter().map(|id| format!("<@{id}>")).collect();
-                let text = format!(
-                    "{} – are you in tonight? We start <t:{1}:t> (<t:{1}:R>).",
-                    mentions.join(" "),
-                    view.rc.deadline.as_second()
-                );
-                serenity::ChannelId::new(view.rc.channel_id)
-                    .say(http, text)
-                    .await?;
-            }
+        let id = rc.id.0;
+        if let Err(e) = sweep_open(http, app, rc, now).await {
+            tracing::error!(readycheck = id, error = %e, "readycheck sweep failed");
+        }
+    }
+    let unposted = app
+        .store
+        .unposted_summaries(now - SUMMARY_GIVE_UP, now - SUMMARY_RETRY_AFTER)
+        .await?;
+    for rc in unposted {
+        let id = rc.id.0;
+        let result = async { post_summary(http, app, &load_view(app, rc).await?).await }.await;
+        if let Err(e) = result {
+            tracing::error!(readycheck = id, error = %e, "posting the summary failed again");
+        }
+    }
+    Ok(())
+}
+
+async fn sweep_open(
+    http: &serenity::Http,
+    app: &App,
+    rc: ReadyCheck,
+    now: Timestamp,
+) -> anyhow::Result<()> {
+    let view = load_view(app, rc).await?;
+    if let Some(reason) = close_reason(&view.rc, &view.regulars, &view.responses, now) {
+        return close(http, app, view, reason).await;
+    }
+    if needs_reminder(&view.rc, now) && app.store.mark_readycheck_reminded(view.rc.id).await? {
+        let waiting = view.waiting();
+        if !waiting.is_empty() {
+            let mentions: Vec<String> = waiting.iter().map(|id| format!("<@{id}>")).collect();
+            let text = format!(
+                "{} – are you in tonight? We start <t:{1}:t> (<t:{1}:R>).",
+                mentions.join(" "),
+                view.rc.deadline.as_second()
+            );
+            serenity::ChannelId::new(view.rc.channel_id)
+                .say(http, text)
+                .await?;
         }
     }
     Ok(())

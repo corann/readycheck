@@ -136,7 +136,8 @@ impl Store {
     }
 
     /// Close an open readycheck. Returns `false` if it was already closed, so exactly one caller
-    /// wins when a timeout and a last answer race.
+    /// wins when a timeout and a last answer race. The winner posts the summary and then calls
+    /// [`Store::mark_summary_posted`].
     pub async fn close_readycheck(
         &self,
         id: ReadyCheckId,
@@ -144,7 +145,8 @@ impl Store {
         at: Timestamp,
     ) -> Result<bool> {
         let res = sqlx::query(
-            "UPDATE readychecks SET closed_at = $1, close_reason = $2 WHERE id = $3 AND closed_at IS NULL",
+            "UPDATE readychecks SET closed_at = $1, close_reason = $2, summary_pending = true
+             WHERE id = $3 AND closed_at IS NULL",
         )
         .bind(at.to_sqlx())
         .bind(reason.as_str())
@@ -152,6 +154,32 @@ impl Store {
         .execute(&self.pool)
         .await?;
         Ok(res.rows_affected() > 0)
+    }
+
+    pub async fn mark_summary_posted(&self, id: ReadyCheckId) -> Result<()> {
+        sqlx::query("UPDATE readychecks SET summary_pending = false WHERE id = $1")
+            .bind(id.0)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    /// Readychecks closed between `from` and `to` whose summary was never posted.
+    pub async fn unposted_summaries(
+        &self,
+        from: Timestamp,
+        to: Timestamp,
+    ) -> Result<Vec<ReadyCheck>> {
+        let rows = sqlx::query(concat!(
+            "SELECT ",
+            columns!(),
+            " FROM readychecks WHERE summary_pending AND closed_at BETWEEN $1 AND $2 ORDER BY id"
+        ))
+        .bind(from.to_sqlx())
+        .bind(to.to_sqlx())
+        .fetch_all(&self.pool)
+        .await?;
+        rows.into_iter().map(from_row).collect()
     }
 
     /// Mark the reminder as sent. Returns `false` if it was already marked (or closed).
