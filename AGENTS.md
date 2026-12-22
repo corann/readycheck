@@ -101,6 +101,7 @@ podman build -t readycheck .         # this machine uses Podman, not Docker
 - API details and quirks are documented in `docs/data-sources.md`; update it when you learn more.
 - Dates and times: `jiff`, not chrono (unmaintained). Postgres needs `jiff-sqlx` wrappers
   (`.to_sqlx()`, `storage::time`).
+- GitHub Actions are pinned to commit hashes with the version as a comment.
 - Async runtime: tokio. HTTP: reqwest 0.12 (the version serenity uses, so it exists only once)
   with rustls and the `ring` provider; no OpenSSL, no aws-lc. Keep it that way: the image is a
   static musl binary on `distroless/static`, and a second TLS or crypto stack doubles the size.
