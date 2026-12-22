@@ -93,6 +93,8 @@ podman build -t readycheck .         # this machine uses Podman, not Docker
   `crates/storage/migrations`; never edit a migration once it has been deployed, add a new one.
 - API response fixtures live in `crates/wow-api/tests/fixtures` and use invented characters.
 - API details and quirks are documented in `docs/data-sources.md`; update it when you learn more.
+- Dates and times: `jiff`, not chrono (unmaintained). Postgres needs `jiff-sqlx` wrappers
+  (`.to_sqlx()`, `storage::time`).
 - Async runtime: tokio. HTTP: reqwest 0.12 (the version serenity uses, so it exists only once)
   with rustls and the `ring` provider; no OpenSSL, no aws-lc. Keep it that way: the image is a
   static musl binary on `distroless/static`, and a second TLS or crypto stack doubles the size.

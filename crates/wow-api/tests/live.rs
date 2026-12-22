@@ -19,7 +19,7 @@ fn client() -> RaiderIoClient {
 #[ignore = "hits the live Raider.IO API"]
 async fn live_current_season() {
     let season = client()
-        .current_season(11, chrono::Utc::now())
+        .current_season(11, jiff::Timestamp::now())
         .await
         .unwrap()
         .expect("a running season");

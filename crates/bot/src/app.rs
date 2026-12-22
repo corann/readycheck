@@ -19,7 +19,7 @@ pub struct App {
     pub region: Region,
     pub expansion_id: u32,
     /// Time zone for start times typed into `/readycheck`.
-    pub timezone: chrono_tz::Tz,
+    pub timezone: jiff::tz::TimeZone,
     /// Current Mythic+ season, refreshed by the sync job.
     pub season: RwLock<Option<Season>>,
     /// The game's quest lines, loaded at startup and refreshed daily.

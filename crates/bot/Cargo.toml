@@ -18,11 +18,12 @@ anyhow.workspace = true
 dotenvy.workspace = true
 envy.workspace = true
 futures.workspace = true
-chrono.workspace = true
-chrono-tz.workspace = true
+jiff.workspace = true
 poise.workspace = true
 reqwest.workspace = true
 serde.workspace = true
+# Not used directly: enables rustls for poise.
+serenity.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true

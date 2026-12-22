@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use readycheck_core::{Dungeon, DungeonBest, Region, Role, Season};
 use serde::Deserialize;
 
@@ -44,7 +44,7 @@ impl RaiderIoClient {
     pub async fn current_season(
         &self,
         expansion_id: u32,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<Option<Season>> {
         let resp = self
             .http
@@ -148,8 +148,8 @@ pub struct StaticSeason {
     pub name: String,
     #[serde(default)]
     pub is_main_season: bool,
-    pub starts: BTreeMap<String, Option<DateTime<Utc>>>,
-    pub ends: BTreeMap<String, Option<DateTime<Utc>>>,
+    pub starts: BTreeMap<String, Option<Timestamp>>,
+    pub ends: BTreeMap<String, Option<Timestamp>>,
     pub dungeons: Vec<StaticDungeon>,
 }
 
@@ -160,7 +160,7 @@ pub struct StaticDungeon {
 }
 
 impl StaticData {
-    pub fn current_season(&self, region: Region, now: DateTime<Utc>) -> Option<Season> {
+    pub fn current_season(&self, region: Region, now: Timestamp) -> Option<Season> {
         let key = region.as_str();
         self.seasons
             .iter()

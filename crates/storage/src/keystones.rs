@@ -1,16 +1,17 @@
 use std::collections::HashMap;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
+use jiff_sqlx::ToSqlx;
 use readycheck_core::{CharacterId, Keystone};
 use sqlx::Row;
 
-use crate::{Result, Store};
+use crate::{Result, Store, time};
 
 /// A keystone report with the time it was made.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StoredKeystone {
     pub keystone: Keystone,
-    pub reported_at: DateTime<Utc>,
+    pub reported_at: Timestamp,
 }
 
 impl Store {
@@ -18,7 +19,7 @@ impl Store {
     pub async fn set_keystone(
         &self,
         character: CharacterId,
-        week_start: DateTime<Utc>,
+        week_start: Timestamp,
         keystone: &Keystone,
     ) -> Result<()> {
         sqlx::query(
@@ -28,7 +29,7 @@ impl Store {
                level = EXCLUDED.level, reported_at = now()",
         )
         .bind(character.0)
-        .bind(week_start)
+        .bind(week_start.to_sqlx())
         .bind(&keystone.dungeon)
         .bind(i16::from(keystone.level))
         .execute(&self.pool)
@@ -49,7 +50,7 @@ impl Store {
     pub async fn keystones(
         &self,
         ids: &[CharacterId],
-        week_start: DateTime<Utc>,
+        week_start: Timestamp,
     ) -> Result<HashMap<CharacterId, StoredKeystone>> {
         let raw: Vec<i64> = ids.iter().map(|i| i.0).collect();
         let rows = sqlx::query(
@@ -57,7 +58,7 @@ impl Store {
              WHERE character_id = ANY($1) AND week_start = $2",
         )
         .bind(raw)
-        .bind(week_start)
+        .bind(week_start.to_sqlx())
         .fetch_all(&self.pool)
         .await?;
         rows.into_iter()
@@ -70,7 +71,7 @@ impl Store {
                             dungeon: r.try_get("dungeon")?,
                             level: u8::try_from(level).unwrap_or(u8::MAX),
                         },
-                        reported_at: r.try_get("reported_at")?,
+                        reported_at: time(&r, "reported_at")?,
                     },
                 ))
             })

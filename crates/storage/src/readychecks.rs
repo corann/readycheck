@@ -1,9 +1,10 @@
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
+use jiff_sqlx::ToSqlx;
 use readycheck_core::{Answer, CharacterId, CloseReason, ReadyCheck, ReadyCheckId, Response};
 use sqlx::Row;
 use sqlx::postgres::PgRow;
 
-use crate::{Error, Result, Store, id_from_db, id_to_db};
+use crate::{Error, Result, Store, id_from_db, id_to_db, time};
 
 macro_rules! columns {
     () => {
@@ -13,7 +14,9 @@ macro_rules! columns {
 }
 
 fn from_row(row: PgRow) -> Result<ReadyCheck> {
-    let closed_at: Option<DateTime<Utc>> = row.try_get("closed_at")?;
+    let closed_at: Option<Timestamp> = row
+        .try_get::<Option<jiff_sqlx::Timestamp>, _>("closed_at")?
+        .map(|t| t.to_jiff());
     let reason: Option<String> = row.try_get("close_reason")?;
     let closed = match (closed_at, reason) {
         (Some(at), Some(reason)) => Some((at, reason.parse().map_err(Error::Corrupt)?)),
@@ -27,8 +30,8 @@ fn from_row(row: PgRow) -> Result<ReadyCheck> {
         message_id: message_id.map(id_from_db),
         initiator_id: id_from_db(row.try_get("initiator_id")?),
         note: row.try_get("note")?,
-        created_at: row.try_get("created_at")?,
-        deadline: row.try_get("deadline")?,
+        created_at: time(&row, "created_at")?,
+        deadline: time(&row, "deadline")?,
         closed,
         reminded: row.try_get("reminded")?,
     })
@@ -41,7 +44,7 @@ pub struct NewReadyCheck {
     pub channel_id: u64,
     pub initiator_id: u64,
     pub note: Option<String>,
-    pub deadline: DateTime<Utc>,
+    pub deadline: Timestamp,
 }
 
 impl Store {
@@ -56,7 +59,7 @@ impl Store {
         .bind(id_to_db(new.channel_id))
         .bind(id_to_db(new.initiator_id))
         .bind(&new.note)
-        .bind(new.deadline)
+        .bind(new.deadline.to_sqlx())
         .fetch_one(&self.pool)
         .await
         .map_err(|e| match &e {
@@ -138,12 +141,12 @@ impl Store {
         &self,
         id: ReadyCheckId,
         reason: CloseReason,
-        at: DateTime<Utc>,
+        at: Timestamp,
     ) -> Result<bool> {
         let res = sqlx::query(
             "UPDATE readychecks SET closed_at = $1, close_reason = $2 WHERE id = $3 AND closed_at IS NULL",
         )
-        .bind(at)
+        .bind(at.to_sqlx())
         .bind(reason.as_str())
         .bind(id.0)
         .execute(&self.pool)
@@ -188,7 +191,7 @@ impl Store {
         .bind(answer)
         .bind(characters)
         .bind(preferences)
-        .bind(response.answered_at)
+        .bind(response.answered_at.to_sqlx())
         .execute(&self.pool)
         .await?;
         Ok(())
@@ -224,7 +227,7 @@ impl Store {
                 Ok(Response {
                     player_id: id_from_db(r.try_get("player_id")?),
                     answer,
-                    answered_at: r.try_get("answered_at")?,
+                    answered_at: time(&r, "answered_at")?,
                 })
             })
             .collect()

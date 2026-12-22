@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::model::{CharacterId, Region};
@@ -18,7 +18,7 @@ pub struct DungeonBest {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CharacterProgress {
     pub character: CharacterId,
-    pub fetched_at: DateTime<Utc>,
+    pub fetched_at: Timestamp,
     pub rating: f32,
     /// Best run per dungeon, keyed by dungeon short name (e.g. `"AOF"`).
     pub dungeon_best: BTreeMap<String, DungeonBest>,
@@ -86,7 +86,7 @@ impl CharacterProgress {
     }
 
     /// This week's run levels, or nothing if the snapshot predates the last weekly reset.
-    pub fn current_weekly_runs(&self, region: Region, now: DateTime<Utc>) -> &[u8] {
+    pub fn current_weekly_runs(&self, region: Region, now: Timestamp) -> &[u8] {
         if self.fetched_at >= last_weekly_reset(region, now) {
             &self.weekly_runs
         } else {
@@ -95,7 +95,7 @@ impl CharacterProgress {
     }
 
     /// Number of this week's runs at or above `min_level`.
-    pub fn weekly_runs_at_least(&self, min_level: u8, region: Region, now: DateTime<Utc>) -> usize {
+    pub fn weekly_runs_at_least(&self, min_level: u8, region: Region, now: Timestamp) -> usize {
         self.current_weekly_runs(region, now)
             .iter()
             .filter(|&&l| l >= min_level)

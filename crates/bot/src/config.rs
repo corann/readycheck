@@ -1,3 +1,4 @@
+use jiff::tz::TimeZone;
 use readycheck_core::Region;
 use std::fmt::Display;
 use std::str::FromStr;
@@ -29,7 +30,7 @@ pub struct Config {
     pub health_addr: Option<std::net::SocketAddr>,
     /// Time zone in which `/readycheck start:20:00` is meant (IANA name, e.g. `Europe/Berlin`).
     #[serde(default = "default_timezone", deserialize_with = "parse_timezone")]
-    pub timezone: chrono_tz::Tz,
+    pub timezone: TimeZone,
 }
 
 /// Treat unset and blank variables (`FOO=` in `.env`) as `None`.
@@ -53,18 +54,18 @@ fn default_sync_interval() -> u64 {
     60
 }
 
-fn default_timezone() -> chrono_tz::Tz {
-    chrono_tz::Europe::Berlin
+fn default_timezone() -> TimeZone {
+    // The database is compiled in, so this zone always exists.
+    TimeZone::get("Europe/Berlin").unwrap_or(TimeZone::UTC)
 }
 
-fn parse_timezone<'de, D: Deserializer<'de>>(d: D) -> Result<chrono_tz::Tz, D::Error> {
+fn parse_timezone<'de, D: Deserializer<'de>>(d: D) -> Result<TimeZone, D::Error> {
     let name = String::deserialize(d)?;
     let name = name.trim();
     if name.is_empty() {
         return Ok(default_timezone());
     }
-    name.parse()
-        .map_err(|_| serde::de::Error::custom(format!("unknown time zone {name:?}")))
+    TimeZone::get(name).map_err(|_| serde::de::Error::custom(format!("unknown time zone {name:?}")))
 }
 
 fn default_health_addr() -> Option<std::net::SocketAddr> {
@@ -89,7 +90,7 @@ impl std::fmt::Debug for Config {
             .field("sync_interval_minutes", &self.sync_interval_minutes)
             .field("dev_guild_id", &self.dev_guild_id.is_some())
             .field("health_addr", &self.health_addr)
-            .field("timezone", &self.timezone)
+            .field("timezone", &self.timezone.iana_name())
             .finish()
     }
 }
@@ -130,14 +131,12 @@ mod tests {
 
     #[test]
     fn timezone_defaults_and_parses() {
-        assert_eq!(parse(&[]).unwrap().timezone, chrono_tz::Europe::Berlin);
+        let zone = |vars| parse(vars).unwrap().timezone;
+        assert_eq!(zone(&[]).iana_name(), Some("Europe/Berlin"));
+        assert_eq!(zone(&[("TIMEZONE", "")]).iana_name(), Some("Europe/Berlin"));
         assert_eq!(
-            parse(&[("TIMEZONE", "")]).unwrap().timezone,
-            chrono_tz::Europe::Berlin
-        );
-        assert_eq!(
-            parse(&[("TIMEZONE", "America/New_York")]).unwrap().timezone,
-            chrono_tz::America::New_York
+            zone(&[("TIMEZONE", "America/New_York")]).iana_name(),
+            Some("America/New_York")
         );
         assert!(parse(&[("TIMEZONE", "Mars/Olympus")]).is_err());
     }

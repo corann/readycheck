@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use chrono::Utc;
+use jiff::Timestamp;
 use poise::serenity_prelude as serenity;
 use readycheck_core::reset::last_weekly_reset;
 use readycheck_core::{Character, CharacterId, NewCharacter, Role, realm};
@@ -298,7 +298,11 @@ async fn offer_alts(ctx: Context<'_>, realm_slug: &str, name: &str) -> Result<()
         return Ok(());
     }
 
-    let prefix = format!("alts:{}", ctx.id());
+    // Unique per invocation, so that two open menus do not react to each other.
+    let poise::Context::Application(command) = ctx else {
+        anyhow::bail!("only available as a slash command");
+    };
+    let prefix = format!("alts:{}", command.interaction.id);
     let (select_id, add_id, skip_id) = (
         format!("{prefix}:select"),
         format!("{prefix}:add"),
@@ -520,7 +524,7 @@ async fn delves(
         return reply_private(ctx, "That is not one of your characters.").await;
     };
     app.store
-        .set_delve_runs(id, last_weekly_reset(app.region, Utc::now()), runs)
+        .set_delve_runs(id, last_weekly_reset(app.region, Timestamp::now()), runs)
         .await?;
     reply_private(
         ctx,

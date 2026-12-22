@@ -102,7 +102,7 @@ impl View {
             None => {
                 description.push_str(&format!(
                     "\n**Start <t:{0}:t>** (<t:{0}:R>) · answers close then",
-                    rc.deadline.timestamp()
+                    rc.deadline.as_second()
                 ));
                 (
                     "Readycheck – who's in tonight?",
@@ -112,7 +112,7 @@ impl View {
             Some((at, reason)) => {
                 description.push_str(&format!(
                     " · closed <t:{}:t>, {}",
-                    at.timestamp(),
+                    at.as_second(),
                     reason.label()
                 ));
                 ("Readycheck – closed", serenity::Colour::DARK_GREY)

@@ -578,14 +578,14 @@ fn solve_mythic_plus(
 mod tests {
     use std::collections::{BTreeMap, BTreeSet};
 
-    use chrono::{DateTime, Utc};
+    use jiff::Timestamp;
 
     use super::*;
     use crate::model::Region;
     use crate::progress::{CharacterProgress, DungeonBest};
     use crate::season::{Dungeon, Season};
 
-    fn now() -> DateTime<Utc> {
+    fn now() -> Timestamp {
         "2026-12-19T19:00:00Z".parse().unwrap()
     }
 

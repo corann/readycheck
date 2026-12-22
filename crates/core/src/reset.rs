@@ -1,32 +1,31 @@
-use chrono::{DateTime, Datelike, Duration, TimeZone, Utc, Weekday};
+use jiff::Timestamp;
 
 use crate::model::Region;
+
+const HOUR: i64 = 60 * 60;
+const DAY: i64 = 24 * HOUR;
+const WEEK: i64 = 7 * DAY;
 
 /// Start of the current weekly lockout (the most recent reset at or before `now`).
 ///
 /// EU resets Wednesday 04:00 UTC, US resets Tuesday 15:00 UTC.
-pub fn last_weekly_reset(region: Region, now: DateTime<Utc>) -> DateTime<Utc> {
-    let (weekday, hour) = match region {
-        Region::Eu => (Weekday::Wed, 4),
-        Region::Us => (Weekday::Tue, 15),
+pub fn last_weekly_reset(region: Region, now: Timestamp) -> Timestamp {
+    // Resets are exactly a week apart, so any past one works as reference. 1970-01-01 was a
+    // Thursday, which makes 1970-01-06 a Tuesday and 1970-01-07 a Wednesday.
+    let reference = match region {
+        Region::Eu => 6 * DAY + 4 * HOUR,
+        Region::Us => 5 * DAY + 15 * HOUR,
     };
-    let days_back = (7 + now.weekday().num_days_from_monday() as i64
-        - weekday.num_days_from_monday() as i64)
-        % 7;
-    let day = now.date_naive() - Duration::days(days_back);
-    let candidate = Utc.from_utc_datetime(&day.and_hms_opt(hour, 0, 0).unwrap_or_default());
-    if candidate > now {
-        candidate - Duration::days(7)
-    } else {
-        candidate
-    }
+    let now_s = now.as_second();
+    let reset = now_s - (now_s - reference).rem_euclid(WEEK);
+    Timestamp::from_second(reset).unwrap_or(now)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn at(s: &str) -> DateTime<Utc> {
+    fn at(s: &str) -> Timestamp {
         s.parse().unwrap()
     }
 
@@ -46,6 +45,19 @@ mod tests {
         assert_eq!(
             last_weekly_reset(Region::Eu, at("2026-12-16T04:00:00Z")),
             at("2026-12-16T04:00:00Z")
+        );
+    }
+
+    #[test]
+    fn us_reset() {
+        // 2026-12-15 is a Tuesday.
+        assert_eq!(
+            last_weekly_reset(Region::Us, at("2026-12-15T15:00:00Z")),
+            at("2026-12-15T15:00:00Z")
+        );
+        assert_eq!(
+            last_weekly_reset(Region::Us, at("2026-12-15T14:59:59Z")),
+            at("2026-12-08T15:00:00Z")
         );
     }
 }

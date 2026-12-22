@@ -1,6 +1,6 @@
 //! Handle button clicks and select menus of readycheck messages.
 
-use chrono::Utc;
+use jiff::{SignedDuration, Timestamp};
 use poise::serenity_prelude as serenity;
 use readycheck_core::{
     Answer, Character, CharacterId, CloseReason, Preference, ReadyCheck, Response, Role,
@@ -122,7 +122,7 @@ async fn handle(
             // Make sure tonight's suggestions use fresh data.
             let refresh = (app.clone(), characters.clone());
             tokio::spawn(async move {
-                crate::sync::refresh_stale(&refresh.0, &refresh.1, chrono::Duration::minutes(15))
+                crate::sync::refresh_stale(&refresh.0, &refresh.1, SignedDuration::from_mins(15))
                     .await;
             });
             let names = names_of(&own, &characters);
@@ -140,7 +140,7 @@ async fn handle(
                             characters,
                             preferences,
                         },
-                        answered_at: Utc::now(),
+                        answered_at: Timestamp::now(),
                     },
                 )
                 .await?;
@@ -168,7 +168,7 @@ async fn handle(
                     &Response {
                         player_id: user_id,
                         answer: Answer::Decline,
-                        answered_at: Utc::now(),
+                        answered_at: Timestamp::now(),
                     },
                 )
                 .await?;

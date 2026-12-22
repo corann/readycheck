@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::time::Duration;
 
-use chrono::Utc;
+use jiff::{SignedDuration, Timestamp};
 use readycheck_core::{Character, CharacterProgress, Role};
 use readycheck_storage::StoredProgress;
 use readycheck_wowapi::Error as ApiError;
@@ -50,7 +50,7 @@ pub async fn lookup(app: &App, realm_slug: &str, name: &str) -> Result<FoundChar
 pub async fn refresh_season(app: &App) {
     match app
         .raiderio
-        .current_season(app.expansion_id, Utc::now())
+        .current_season(app.expansion_id, Timestamp::now())
         .await
     {
         Ok(Some(season)) => {
@@ -85,7 +85,7 @@ pub async fn sync_character(app: &App, c: &Character) -> anyhow::Result<StoredPr
     let stored = StoredProgress {
         progress: CharacterProgress {
             character: c.id,
-            fetched_at: Utc::now(),
+            fetched_at: Timestamp::now(),
             rating: rio.rating(),
             dungeon_best: rio.dungeon_best(),
             weekly_runs: rio.weekly_levels(),
@@ -120,11 +120,11 @@ pub async fn sync_many(app: &App, characters: &[Character]) -> (usize, usize) {
 pub async fn refresh_stale(
     app: &App,
     ids: &[readycheck_core::CharacterId],
-    max_age: chrono::Duration,
+    max_age: SignedDuration,
 ) {
     let result = async {
         let snapshots = app.store.load_progress(ids).await?;
-        let cutoff = Utc::now() - max_age;
+        let cutoff = Timestamp::now() - max_age;
         let stale: Vec<Character> = app
             .store
             .all_characters()

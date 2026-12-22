@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::fmt;
 use std::str::FromStr;
 
-use chrono::{DateTime, Duration, Utc};
+use jiff::{SignedDuration, Timestamp};
 use serde::{Deserialize, Serialize};
 
 use crate::model::CharacterId;
@@ -121,9 +121,9 @@ pub struct ReadyCheck {
     pub message_id: Option<u64>,
     pub initiator_id: u64,
     pub note: Option<String>,
-    pub created_at: DateTime<Utc>,
-    pub deadline: DateTime<Utc>,
-    pub closed: Option<(DateTime<Utc>, CloseReason)>,
+    pub created_at: Timestamp,
+    pub deadline: Timestamp,
+    pub closed: Option<(Timestamp, CloseReason)>,
     pub reminded: bool,
 }
 
@@ -147,13 +147,13 @@ pub enum Answer {
 pub struct Response {
     pub player_id: u64,
     pub answer: Answer,
-    pub answered_at: DateTime<Utc>,
+    pub answered_at: Timestamp,
 }
 
 /// Remind non-responders this long before the deadline…
-pub const REMINDER_BEFORE_DEADLINE: Duration = Duration::minutes(10);
+pub const REMINDER_BEFORE_DEADLINE: SignedDuration = SignedDuration::from_mins(10);
 /// …but only for readychecks that run at least this long.
-pub const REMINDER_MIN_DURATION: Duration = Duration::minutes(20);
+pub const REMINDER_MIN_DURATION: SignedDuration = SignedDuration::from_mins(20);
 
 /// Regulars who have not answered yet, in the order given.
 pub fn waiting_for(regulars: &[u64], responses: &[Response]) -> Vec<u64> {
@@ -170,7 +170,7 @@ pub fn close_reason(
     rc: &ReadyCheck,
     regulars: &[u64],
     responses: &[Response],
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Option<CloseReason> {
     if !rc.is_open() {
         return None;
@@ -185,11 +185,11 @@ pub fn close_reason(
 }
 
 /// Whether to ping the regulars who have not answered yet.
-pub fn needs_reminder(rc: &ReadyCheck, now: DateTime<Utc>) -> bool {
+pub fn needs_reminder(rc: &ReadyCheck, now: Timestamp) -> bool {
     rc.is_open()
         && !rc.reminded
-        && rc.deadline - rc.created_at >= REMINDER_MIN_DURATION
-        && rc.deadline - now <= REMINDER_BEFORE_DEADLINE
+        && rc.deadline.duration_since(rc.created_at) >= REMINDER_MIN_DURATION
+        && rc.deadline.duration_since(now) <= REMINDER_BEFORE_DEADLINE
         && now < rc.deadline
 }
 
@@ -197,7 +197,7 @@ pub fn needs_reminder(rc: &ReadyCheck, now: DateTime<Utc>) -> bool {
 mod tests {
     use super::*;
 
-    fn t(s: &str) -> DateTime<Utc> {
+    fn t(s: &str) -> Timestamp {
         format!("2026-12-19T{s}:00Z").parse().unwrap()
     }
 
@@ -210,7 +210,7 @@ mod tests {
             initiator_id: 10,
             note: None,
             created_at: t("19:00"),
-            deadline: t("19:00") + Duration::minutes(minutes),
+            deadline: t("19:00") + SignedDuration::from_mins(minutes),
             closed: None,
             reminded: false,
         }

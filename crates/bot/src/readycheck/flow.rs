@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use chrono::Utc;
+use jiff::Timestamp;
 use poise::serenity_prelude as serenity;
 use readycheck_core::readycheck::{close_reason, needs_reminder};
 use readycheck_core::{CloseReason, PlayerKind, ReadyCheck};
@@ -61,7 +61,7 @@ pub async fn close(
     view: View,
     reason: CloseReason,
 ) -> anyhow::Result<()> {
-    let now = Utc::now();
+    let now = Timestamp::now();
     if !app.store.close_readycheck(view.rc.id, reason, now).await? {
         return Ok(()); // someone else closed it first
     }
@@ -98,7 +98,7 @@ pub async fn close(
 /// After an answer: refresh the message, and close if everyone answered (or time is up).
 pub async fn after_answer(http: &serenity::Http, app: &App, rc: ReadyCheck) -> anyhow::Result<()> {
     let view = load_view(app, rc).await?;
-    match close_reason(&view.rc, &view.regulars, &view.responses, Utc::now()) {
+    match close_reason(&view.rc, &view.regulars, &view.responses, Timestamp::now()) {
         Some(reason) => close(http, app, view, reason).await,
         None => update_message(http, &view).await,
     }
@@ -106,7 +106,7 @@ pub async fn after_answer(http: &serenity::Http, app: &App, rc: ReadyCheck) -> a
 
 /// One pass over all open readychecks: close expired ones, send due reminders.
 async fn sweep_once(http: &serenity::Http, app: &App) -> anyhow::Result<()> {
-    let now = Utc::now();
+    let now = Timestamp::now();
     for rc in app.store.open_readychecks().await? {
         let view = load_view(app, rc).await?;
         if let Some(reason) = close_reason(&view.rc, &view.regulars, &view.responses, now) {
@@ -120,7 +120,7 @@ async fn sweep_once(http: &serenity::Http, app: &App) -> anyhow::Result<()> {
                 let text = format!(
                     "{} – are you in tonight? We start <t:{1}:t> (<t:{1}:R>).",
                     mentions.join(" "),
-                    view.rc.deadline.timestamp()
+                    view.rc.deadline.as_second()
                 );
                 serenity::ChannelId::new(view.rc.channel_id)
                     .say(http, text)

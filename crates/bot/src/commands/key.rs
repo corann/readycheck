@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use chrono::Utc;
+use jiff::Timestamp;
 use poise::serenity_prelude as serenity;
 use readycheck_core::reset::last_weekly_reset;
 use readycheck_core::{CharacterId, Keystone};
@@ -88,7 +88,11 @@ async fn set(
     };
     let keystone = Keystone { dungeon, level };
     app.store
-        .set_keystone(id, last_weekly_reset(app.region, Utc::now()), &keystone)
+        .set_keystone(
+            id,
+            last_weekly_reset(app.region, Timestamp::now()),
+            &keystone,
+        )
         .await?;
     reply_private(
         ctx,
@@ -144,7 +148,7 @@ async fn list(
                     "**{}** {} <t:{}:R>",
                     c.name,
                     k.keystone,
-                    k.reported_at.timestamp()
+                    k.reported_at.as_second()
                 ));
         }
     }

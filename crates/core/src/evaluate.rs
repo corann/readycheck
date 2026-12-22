@@ -1,6 +1,6 @@
 //! Evaluate a goal against a character's state.
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 use crate::goal::Goal;
 use crate::model::Region;
@@ -49,7 +49,7 @@ pub struct EvalContext<'a> {
     /// Current season; dungeon goals are unknown without it.
     pub season: Option<&'a Season>,
     pub region: Region,
-    pub now: DateTime<Utc>,
+    pub now: Timestamp,
 }
 
 /// What is known about one character.
@@ -265,7 +265,7 @@ mod tests {
         let ctx = EvalContext {
             season: None,
             region: Region::Eu,
-            now: Utc::now(),
+            now: Timestamp::now(),
         };
         assert_eq!(
             evaluate(

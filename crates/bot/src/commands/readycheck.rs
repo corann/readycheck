@@ -1,4 +1,4 @@
-use chrono::{Duration, Utc};
+use jiff::{SignedDuration, Timestamp};
 use poise::serenity_prelude as serenity;
 use readycheck_core::starttime::{next_occurrence, parse_clock};
 use readycheck_storage::{Error as StoreError, NewReadyCheck};
@@ -8,7 +8,7 @@ use crate::readycheck::flow::load_view;
 use crate::readycheck::message_link;
 
 /// Without a start time, a readycheck stays open this long.
-const DEFAULT_OPEN: Duration = Duration::minutes(60);
+const DEFAULT_OPEN: SignedDuration = SignedDuration::from_mins(60);
 
 /// Ask who is in for game night.
 #[poise::command(slash_command, guild_only)]
@@ -26,11 +26,13 @@ pub async fn readycheck(
         return reply_private(ctx, "Readychecks only work in a server.").await;
     };
 
-    let now = Utc::now();
+    let now = Timestamp::now();
     let deadline = match start.as_deref() {
         None => now + DEFAULT_OPEN,
         Some(input) => match parse_clock(input) {
-            Some(time) => next_occurrence(time, &now.with_timezone(&app.timezone)).to_utc(),
+            Some(time) => {
+                next_occurrence(time, &now.to_zoned_datetime(app.timezone.clone())).timestamp()
+            }
             None => {
                 return reply_private(
                     ctx,
@@ -102,7 +104,7 @@ pub async fn readycheck(
         ctx,
         format!(
             "Readycheck started. Start time <t:{0}:F> (<t:{0}:R>); answers close then.",
-            deadline.timestamp()
+            deadline.as_second()
         ),
     )
     .await
@@ -119,30 +121,44 @@ fn is_permission_error(e: &serenity::Error) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use chrono::{NaiveTime, TimeZone, Utc};
-    use chrono_tz::Europe::Berlin;
+    use jiff::civil::time;
+    use jiff::{Timestamp, tz::TimeZone};
     use readycheck_core::starttime::next_occurrence;
 
-    fn at(h: u32, m: u32) -> NaiveTime {
-        NaiveTime::from_hms_opt(h, m, 0).unwrap()
+    fn next_in_berlin(hour: i8, minute: i8, now: &str) -> Timestamp {
+        let now: Timestamp = now.parse().unwrap();
+        let berlin = TimeZone::get("Europe/Berlin").unwrap();
+        next_occurrence(time(hour, minute, 0, 0), &now.to_zoned_datetime(berlin)).timestamp()
+    }
+
+    fn at(s: &str) -> Timestamp {
+        s.parse().unwrap()
     }
 
     #[test]
     fn start_time_in_the_configured_zone() {
         // 18:00 UTC is 19:00 in Berlin in winter, so "20:00" is one hour away.
-        let now = Utc.with_ymd_and_hms(2026, 12, 20, 18, 0, 0).unwrap();
-        let start = next_occurrence(at(20, 0), &now.with_timezone(&Berlin)).to_utc();
-        assert_eq!(start, Utc.with_ymd_and_hms(2026, 12, 20, 19, 0, 0).unwrap());
+        assert_eq!(
+            next_in_berlin(20, 0, "2026-12-20T18:00:00Z"),
+            at("2026-12-20T19:00:00Z")
+        );
     }
 
     #[test]
     fn start_time_skipped_by_dst_moves_an_hour_later() {
         // 2027-03-28: Berlin jumps from 02:00 to 03:00, so 02:30 does not exist.
-        let now = Utc.with_ymd_and_hms(2027, 3, 27, 22, 0, 0).unwrap();
-        let start = next_occurrence(at(2, 30), &now.with_timezone(&Berlin));
         assert_eq!(
-            start,
-            Berlin.with_ymd_and_hms(2027, 3, 28, 3, 30, 0).unwrap()
+            next_in_berlin(2, 30, "2027-03-27T22:00:00Z"),
+            at("2027-03-28T03:30:00+02:00")
+        );
+    }
+
+    #[test]
+    fn start_time_repeated_by_dst_is_the_first() {
+        // 2026-10-25: Berlin goes from 03:00 back to 02:00, so 02:30 happens twice.
+        assert_eq!(
+            next_in_berlin(2, 30, "2026-10-24T22:00:00Z"),
+            at("2026-10-25T02:30:00+02:00")
         );
     }
 }

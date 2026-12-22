@@ -1,10 +1,11 @@
 use std::collections::{BTreeMap, HashMap};
 
+use jiff_sqlx::ToSqlx;
 use readycheck_core::{CharacterId, CharacterProgress, DungeonBest};
 use sqlx::Row;
 use sqlx::types::Json;
 
-use crate::{Error, Result, Store};
+use crate::{Error, Result, Store, time};
 
 /// A progress snapshot plus whether Blizzard data (quests, achievements) was included.
 #[derive(Debug, Clone, PartialEq)]
@@ -33,7 +34,7 @@ impl Store {
                achievements = EXCLUDED.achievements",
         )
         .bind(p.character.0)
-        .bind(p.fetched_at)
+        .bind(p.fetched_at.to_sqlx())
         .bind(p.rating)
         .bind(Json(&p.dungeon_best))
         .bind(weekly)
@@ -77,7 +78,7 @@ impl Store {
                 StoredProgress {
                     progress: CharacterProgress {
                         character: id,
-                        fetched_at: r.try_get("fetched_at")?,
+                        fetched_at: time(&r, "fetched_at")?,
                         rating: r.try_get("rating")?,
                         dungeon_best,
                         weekly_runs,

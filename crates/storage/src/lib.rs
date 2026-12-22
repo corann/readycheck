@@ -72,3 +72,12 @@ pub(crate) fn id_to_db(id: u64) -> i64 {
 pub(crate) fn id_from_db(id: i64) -> u64 {
     id as u64
 }
+
+/// Read a non-null `TIMESTAMPTZ` column.
+pub(crate) fn time(
+    row: &sqlx::postgres::PgRow,
+    column: &str,
+) -> std::result::Result<jiff::Timestamp, sqlx::Error> {
+    use sqlx::Row;
+    Ok(row.try_get::<jiff_sqlx::Timestamp, _>(column)?.to_jiff())
+}

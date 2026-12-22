@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
+use jiff_sqlx::ToSqlx;
 use readycheck_core::{CharacterId, Goal};
 use sqlx::Row;
 use sqlx::types::Json;
@@ -56,7 +57,7 @@ impl Store {
     pub async fn set_delve_runs(
         &self,
         character: CharacterId,
-        week_start: DateTime<Utc>,
+        week_start: Timestamp,
         runs: u8,
     ) -> Result<()> {
         sqlx::query(
@@ -65,7 +66,7 @@ impl Store {
                week_start = EXCLUDED.week_start, runs = EXCLUDED.runs, reported_at = now()",
         )
         .bind(character.0)
-        .bind(week_start)
+        .bind(week_start.to_sqlx())
         .bind(i16::from(runs))
         .execute(&self.pool)
         .await?;
@@ -76,14 +77,14 @@ impl Store {
     pub async fn delve_runs(
         &self,
         ids: &[CharacterId],
-        week_start: DateTime<Utc>,
+        week_start: Timestamp,
     ) -> Result<HashMap<CharacterId, u8>> {
         let raw: Vec<i64> = ids.iter().map(|i| i.0).collect();
         let rows = sqlx::query(
             "SELECT character_id, runs FROM delve_reports WHERE character_id = ANY($1) AND week_start = $2",
         )
         .bind(raw)
-        .bind(week_start)
+        .bind(week_start.to_sqlx())
         .fetch_all(&self.pool)
         .await?;
         rows.into_iter()

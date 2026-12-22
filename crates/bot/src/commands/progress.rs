@@ -63,7 +63,7 @@ pub async fn progress(
             .collect();
         lines.push(format!(
             "synced <t:{}:R>",
-            stored.progress.fetched_at.timestamp()
+            stored.progress.fetched_at.as_second()
         ));
         let mut value = lines.join("\n");
         value.truncate(1024);
