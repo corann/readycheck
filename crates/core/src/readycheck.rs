@@ -7,7 +7,7 @@ use std::str::FromStr;
 use jiff::{SignedDuration, Timestamp};
 use serde::{Deserialize, Serialize};
 
-use crate::model::CharacterId;
+use crate::model::{Character, CharacterId, Player, PlayerKind};
 
 /// Database id of a readycheck.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -155,6 +155,17 @@ pub const REMINDER_BEFORE_DEADLINE: SignedDuration = SignedDuration::from_mins(1
 /// …but only for readychecks that run at least this long.
 pub const REMINDER_MIN_DURATION: SignedDuration = SignedDuration::from_mins(20);
 
+/// Players a readycheck waits for: regulars with at least one character. Someone who only ever
+/// pressed a button is stored as a player too, but should not be pinged from then on.
+pub fn awaited(players: &[Player], characters: &[Character]) -> Vec<u64> {
+    let owners: HashSet<u64> = characters.iter().map(|c| c.owner_discord_id).collect();
+    players
+        .iter()
+        .filter(|p| p.kind == PlayerKind::Regular && owners.contains(&p.discord_id))
+        .map(|p| p.discord_id)
+        .collect()
+}
+
 /// Regulars who have not answered yet, in the order given.
 pub fn waiting_for(regulars: &[u64], responses: &[Response]) -> Vec<u64> {
     let answered: HashSet<u64> = responses.iter().map(|r| r.player_id).collect();
@@ -229,6 +240,31 @@ mod tests {
             characters: vec![CharacterId(1)],
             preferences: vec![Preference::MythicPlus],
         }
+    }
+
+    #[test]
+    fn only_regulars_with_characters_are_awaited() {
+        let player = |discord_id, kind| Player {
+            discord_id,
+            display_name: String::new(),
+            kind,
+        };
+        let character = |owner_discord_id| Character {
+            id: CharacterId(1),
+            owner_discord_id,
+            name: "Testchar".into(),
+            realm_slug: "argent-dawn".into(),
+            realm_name: "Argent Dawn".into(),
+            region: crate::model::Region::Eu,
+            class: "Paladin".into(),
+            roles: vec![],
+        };
+        let players = [
+            player(10, PlayerKind::Regular),
+            player(11, PlayerKind::Regular), // only ever clicked "Not tonight"
+            player(12, PlayerKind::Guest),
+        ];
+        assert_eq!(awaited(&players, &[character(10), character(12)]), [10]);
     }
 
     #[test]

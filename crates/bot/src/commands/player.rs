@@ -39,11 +39,18 @@ async fn kind(
         .store
         .set_player_kind(user.id.get(), user.display_name(), kind)
         .await?;
-    reply_private(
-        ctx,
-        format!("{} is now a **{}**.", user.display_name(), kind.as_str()),
-    )
-    .await
+    let mut msg = format!("{} is now a **{}**.", user.display_name(), kind.as_str());
+    if kind == PlayerKind::Regular
+        && ctx
+            .data()
+            .store
+            .characters_of(user.id.get())
+            .await?
+            .is_empty()
+    {
+        msg.push_str(" Readychecks wait for them once they have added a character.");
+    }
+    reply_private(ctx, msg).await
 }
 
 /// List all players and whether they are regulars or guests.

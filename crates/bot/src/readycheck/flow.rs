@@ -4,8 +4,8 @@ use std::time::Duration;
 
 use jiff::Timestamp;
 use poise::serenity_prelude as serenity;
-use readycheck_core::readycheck::{close_reason, needs_reminder};
-use readycheck_core::{CloseReason, PlayerKind, ReadyCheck};
+use readycheck_core::readycheck::{awaited, close_reason, needs_reminder};
+use readycheck_core::{CloseReason, ReadyCheck};
 
 use super::render::View;
 use crate::app::{App, Data};
@@ -15,12 +15,8 @@ const SWEEP_INTERVAL: Duration = Duration::from_secs(30);
 /// Load everything needed to render `rc`.
 pub async fn load_view(app: &App, rc: ReadyCheck) -> anyhow::Result<View> {
     let players = app.store.list_players().await?;
-    let regulars = players
-        .iter()
-        .filter(|p| p.kind == PlayerKind::Regular)
-        .map(|p| p.discord_id)
-        .collect();
     let characters = app.store.all_characters().await?;
+    let regulars = awaited(&players, &characters);
     let responses = app.store.responses(rc.id).await?;
     let ids: Vec<_> = characters.iter().map(|c| c.id).collect();
     let keys = crate::goals::keystones(app, &ids)
