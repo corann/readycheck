@@ -64,6 +64,7 @@ async fn main() -> anyhow::Result<()> {
         expansion_id: config.raiderio_expansion_id,
         allowed_guilds: config.allowed_guild_ids,
         manual_sync: Mutex::new(()),
+        refresh: Mutex::new(()),
         timezone: config.timezone,
         season: RwLock::new(None),
         quest_lines: RwLock::new(None),

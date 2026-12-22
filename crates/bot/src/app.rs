@@ -22,6 +22,9 @@ pub struct App {
     pub allowed_guilds: Vec<u64>,
     /// Held while a `/sync` runs, so that only one runs at a time.
     pub manual_sync: tokio::sync::Mutex<()>,
+    /// Held while stale characters are refreshed, so that a second caller waits for the result
+    /// instead of requesting the same data again.
+    pub refresh: tokio::sync::Mutex<()>,
     /// Time zone for start times typed into `/readycheck`.
     pub timezone: jiff::tz::TimeZone,
     /// Current Mythic+ season, refreshed by the sync job.

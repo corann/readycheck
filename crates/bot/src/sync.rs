@@ -161,6 +161,7 @@ pub async fn refresh_stale(
     ids: &[readycheck_core::CharacterId],
     max_age: SignedDuration,
 ) {
+    let _guard = app.refresh.lock().await;
     let result = async {
         let snapshots = app.store.load_progress(ids).await?;
         let cutoff = Timestamp::now() - max_age;

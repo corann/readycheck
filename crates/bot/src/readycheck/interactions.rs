@@ -1,12 +1,12 @@
 //! Handle button clicks and select menus of readycheck messages.
 
-use jiff::{SignedDuration, Timestamp};
+use jiff::Timestamp;
 use poise::serenity_prelude as serenity;
 use readycheck_core::{
     Answer, Character, CharacterId, CloseReason, Preference, ReadyCheck, Response, Role,
 };
 
-use super::flow::{after_answer, close, load_view};
+use super::flow::{MAX_PROGRESS_AGE, after_answer, close, load_view};
 use super::{Action, custom_id, max_characters, may_close, parse_custom_id};
 use crate::app::{App, Data};
 
@@ -119,11 +119,10 @@ async fn handle(
                 .await;
             }
             let preferences = selected_preferences(component);
-            // Make sure tonight's suggestions use fresh data.
+            // Start now, so that the data is fresh when the readycheck closes.
             let refresh = (app.clone(), characters.clone());
             tokio::spawn(async move {
-                crate::sync::refresh_stale(&refresh.0, &refresh.1, SignedDuration::from_mins(15))
-                    .await;
+                crate::sync::refresh_stale(&refresh.0, &refresh.1, MAX_PROGRESS_AGE).await;
             });
             let names = names_of(&own, &characters);
             let prefs = preferences

@@ -11,6 +11,9 @@ use super::render::View;
 use crate::app::{App, Data};
 
 const SWEEP_INTERVAL: Duration = Duration::from_secs(30);
+/// Suggestions use progress at most this old, if the APIs answer within `REFRESH_TIMEOUT`.
+pub const MAX_PROGRESS_AGE: SignedDuration = SignedDuration::from_mins(15);
+const REFRESH_TIMEOUT: Duration = Duration::from_secs(30);
 /// A summary still missing this long after closing failed to post (rather than being in progress).
 const SUMMARY_RETRY_AFTER: SignedDuration = SignedDuration::from_mins(2);
 /// Give up posting a summary after this long, e.g. if the channel is gone.
@@ -90,6 +93,15 @@ async fn post_summary(http: &serenity::Http, app: &App, view: &View) -> anyhow::
     let suggestions = if view.joined().next().is_none() {
         None
     } else {
+        // Usually done already, but the last player's characters may still be syncing.
+        let ids: Vec<_> = view.joined().flat_map(|(_, c, _)| c.to_vec()).collect();
+        let refresh = crate::sync::refresh_stale(app, &ids, MAX_PROGRESS_AGE);
+        if tokio::time::timeout(REFRESH_TIMEOUT, refresh)
+            .await
+            .is_err()
+        {
+            tracing::warn!("progress refresh too slow, suggesting with older data");
+        }
         match super::suggestions::compute(app, view).await {
             Ok(list) => Some(super::suggestions::embed(view, &list)),
             Err(e) => {
