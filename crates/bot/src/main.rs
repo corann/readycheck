@@ -16,7 +16,7 @@ use poise::serenity_prelude as serenity;
 use readycheck_storage::Store;
 use readycheck_wowapi::blizzard::{BlizzardClient, BlizzardCredentials};
 use readycheck_wowapi::raiderio::RaiderIoClient;
-use tokio::sync::RwLock;
+use tokio::sync::{Notify, RwLock};
 use tracing_subscriber::EnvFilter;
 
 use crate::app::App;
@@ -80,6 +80,9 @@ async fn main() -> anyhow::Result<()> {
     let sync_interval = Duration::from_secs(config.sync_interval_minutes.max(5) * 60);
     let dev_guild = config.dev_guild_id.map(serenity::GuildId::new);
 
+    let setup_failed = Arc::new(Notify::new());
+    let notify_failed = setup_failed.clone();
+
     let framework = poise::Framework::builder()
         .options(poise::FrameworkOptions {
             commands: commands::all(),
@@ -105,9 +108,15 @@ async fn main() -> anyhow::Result<()> {
         .setup(move |ctx, _ready, framework| {
             Box::pin(async move {
                 let commands = &framework.options().commands;
-                match dev_guild {
-                    Some(guild) => poise::builtins::register_in_guild(ctx, commands, guild).await?,
-                    None => poise::builtins::register_globally(ctx, commands).await?,
+                let registered = match dev_guild {
+                    Some(guild) => poise::builtins::register_in_guild(ctx, commands, guild).await,
+                    None => poise::builtins::register_globally(ctx, commands).await,
+                };
+                if let Err(e) = registered {
+                    // poise would keep running without ever handling an event.
+                    tracing::error!(error = %e, "registering commands failed");
+                    notify_failed.notify_one();
+                    return Err(e.into());
                 }
                 sync::spawn_background(app.clone(), sync_interval);
                 sync::spawn_daily_data(app.clone());
@@ -125,6 +134,11 @@ async fn main() -> anyhow::Result<()> {
     let shard_manager = client.shard_manager.clone();
     tokio::select! {
         res = client.start() => res?,
+        () = setup_failed.notified() => {
+            shard_manager.shutdown_all().await;
+            // Exit with an error so Kubernetes restarts the pod (with back-off).
+            anyhow::bail!("startup failed: could not register the commands");
+        }
         () = shutdown_signal() => {
             tracing::info!("shutting down");
             // Close the gateway connection cleanly so Discord marks the bot offline at once.
