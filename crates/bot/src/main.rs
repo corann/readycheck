@@ -16,7 +16,7 @@ use poise::serenity_prelude as serenity;
 use readycheck_storage::Store;
 use readycheck_wowapi::blizzard::{BlizzardClient, BlizzardCredentials};
 use readycheck_wowapi::raiderio::RaiderIoClient;
-use tokio::sync::{Notify, RwLock};
+use tokio::sync::{Mutex, Notify, RwLock};
 use tracing_subscriber::EnvFilter;
 
 use crate::app::App;
@@ -62,6 +62,7 @@ async fn main() -> anyhow::Result<()> {
         region: config.wow_region,
         expansion_id: config.raiderio_expansion_id,
         allowed_guilds: config.allowed_guild_ids,
+        manual_sync: Mutex::new(()),
         timezone: config.timezone,
         season: RwLock::new(None),
         quest_lines: RwLock::new(None),

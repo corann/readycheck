@@ -20,6 +20,8 @@ pub struct App {
     pub expansion_id: u32,
     /// Servers the bot answers in; empty means everywhere.
     pub allowed_guilds: Vec<u64>,
+    /// Held while a `/sync` runs, so that only one runs at a time.
+    pub manual_sync: tokio::sync::Mutex<()>,
     /// Time zone for start times typed into `/readycheck`.
     pub timezone: jiff::tz::TimeZone,
     /// Current Mythic+ season, refreshed by the sync job.
