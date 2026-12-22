@@ -80,7 +80,14 @@ pub async fn readycheck(
         Err(e) => return Err(e.into()),
     };
 
-    let view = load_view(app, rc).await?;
+    let id = rc.id;
+    let view = match load_view(app, rc).await {
+        Ok(v) => v,
+        Err(e) => {
+            app.store.delete_readycheck(id).await?;
+            return Err(e);
+        }
+    };
     let mentions: Vec<String> = view.regulars.iter().map(|id| format!("<@{id}>")).collect();
     let mut message = serenity::CreateMessage::new()
         .embed(view.embed())
