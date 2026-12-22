@@ -16,6 +16,13 @@ pub fn parse_clock(input: &str) -> Option<Time> {
         (s.strip_suffix('h').unwrap_or(&s), None)
     };
 
+    // Also guarantees one byte per character for the slicing below.
+    if !s
+        .chars()
+        .all(|c| c.is_ascii_digit() || c == ':' || c == '.')
+    {
+        return None;
+    }
     let (hour, minute): (i8, i8) = if let Some((h, m)) = s.split_once([':', '.']) {
         if m.len() != 2 {
             return None;
@@ -28,12 +35,6 @@ pub fn parse_clock(input: &str) -> Option<Time> {
     } else {
         return None;
     };
-    if !s
-        .chars()
-        .all(|c| c.is_ascii_digit() || c == ':' || c == '.')
-    {
-        return None;
-    }
 
     let hour = match meridiem {
         None => hour,
@@ -97,7 +98,8 @@ mod tests {
     #[test]
     fn rejects_nonsense() {
         for input in [
-            "", "24:00", "20:60", "20:5", "13pm", "0am", "tonight", "20:00:00", "-1", "2x",
+            "", "24:00", "20:60", "20:5", "13pm", "0am", "tonight", "20:00:00", "-1", "2x", "€1",
+            "1é1", "20€",
         ] {
             assert_eq!(parse_clock(input), None, "{input}");
         }
