@@ -62,33 +62,55 @@ pub async fn refresh_season(app: &App) {
     }
 }
 
-/// Fetch and store the progress of one character.
+/// Fetch and store the progress of one character. What an API does not deliver this time is kept
+/// from the previous snapshot.
 pub async fn sync_character(app: &App, c: &Character) -> anyhow::Result<StoredProgress> {
-    let rio = app.raiderio.profile(&c.realm_slug, &c.name).await?;
-
-    let (has_blizzard, completed_quests, achievements) = match &app.blizzard {
+    let rio = match app.raiderio.profile(&c.realm_slug, &c.name).await {
+        Ok(p) => Some(p),
+        // Raider.IO does not know everyone (e.g. never ran a key); Blizzard may still.
+        Err(ApiError::NotFound) if app.blizzard.is_some() => None,
+        Err(e) => return Err(e.into()),
+    };
+    let (quests, achievements) = match &app.blizzard {
         Some(bnet) => {
+            let log = |e: &ApiError| {
+                tracing::warn!(character = c.id.0, error = %e, "blizzard data unavailable");
+            };
             let quests = bnet.completed_quests(&c.realm_slug, &c.name).await;
             let achievements = bnet.achievements(&c.realm_slug, &c.name).await;
-            match (quests, achievements) {
-                (Ok(q), Ok(a)) => (true, q, a),
-                (q, a) => {
-                    let err = q.err().or(a.err()).map(|e| e.to_string());
-                    tracing::warn!(character = c.id.0, error = ?err, "blizzard data unavailable");
-                    (false, BTreeSet::new(), BTreeSet::new())
-                }
-            }
+            (
+                quests.inspect_err(log).ok(),
+                achievements.inspect_err(log).ok(),
+            )
         }
-        None => (false, BTreeSet::new(), BTreeSet::new()),
+        None => (None, None),
     };
+    if rio.is_none() && quests.is_none() && achievements.is_none() {
+        anyhow::bail!("neither Raider.IO nor Blizzard has data");
+    }
+
+    let previous = app.store.load_progress(&[c.id]).await?.remove(&c.id);
+    let now = Timestamp::now();
+    let (rating, dungeon_best, weekly_runs) = match (rio, &previous) {
+        (Some(p), _) => (p.rating(), p.dungeon_best(), p.weekly_levels()),
+        (None, Some(StoredProgress { progress: p, .. })) => (
+            p.rating,
+            p.dungeon_best.clone(),
+            p.current_weekly_runs(app.region, now).to_vec(),
+        ),
+        (None, None) => Default::default(),
+    };
+    let previous = previous.filter(|_| app.blizzard.is_some());
+    let (has_blizzard, completed_quests, achievements) =
+        blizzard_data(quests, achievements, previous);
 
     let stored = StoredProgress {
         progress: CharacterProgress {
             character: c.id,
-            fetched_at: Timestamp::now(),
-            rating: rio.rating(),
-            dungeon_best: rio.dungeon_best(),
-            weekly_runs: rio.weekly_levels(),
+            fetched_at: now,
+            rating,
+            dungeon_best,
+            weekly_runs,
             completed_quests,
             achievements,
         },
@@ -96,6 +118,23 @@ pub async fn sync_character(app: &App, c: &Character) -> anyhow::Result<StoredPr
     };
     app.store.save_progress(&stored).await?;
     Ok(stored)
+}
+
+/// Fresh quests and achievements, each falling back to the previous snapshot. The flag says
+/// whether both are known.
+fn blizzard_data(
+    quests: Option<BTreeSet<u32>>,
+    achievements: Option<BTreeSet<u32>>,
+    previous: Option<StoredProgress>,
+) -> (bool, BTreeSet<u32>, BTreeSet<u32>) {
+    let (old_quests, old_achievements) = previous
+        .filter(|p| p.has_blizzard)
+        .map(|p| (p.progress.completed_quests, p.progress.achievements))
+        .unzip();
+    match (quests.or(old_quests), achievements.or(old_achievements)) {
+        (Some(q), Some(a)) => (true, q, a),
+        _ => (false, BTreeSet::new(), BTreeSet::new()),
+    }
 }
 
 /// Sync a list of characters sequentially. Returns (succeeded, failed).
@@ -197,4 +236,51 @@ pub fn spawn_daily_data(app: Data) {
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failed_blizzard_requests_keep_old_data() {
+        let set = |id| BTreeSet::from([id]);
+        let previous = |has_blizzard| {
+            Some(StoredProgress {
+                progress: CharacterProgress {
+                    character: readycheck_core::CharacterId(1),
+                    fetched_at: Timestamp::now(),
+                    rating: 0.0,
+                    dungeon_best: Default::default(),
+                    weekly_runs: vec![],
+                    completed_quests: if has_blizzard {
+                        set(1)
+                    } else {
+                        BTreeSet::new()
+                    },
+                    achievements: if has_blizzard {
+                        set(2)
+                    } else {
+                        BTreeSet::new()
+                    },
+                },
+                has_blizzard,
+            })
+        };
+        let unknown = (false, BTreeSet::new(), BTreeSet::new());
+        assert_eq!(
+            blizzard_data(None, None, previous(true)),
+            (true, set(1), set(2))
+        );
+        assert_eq!(
+            blizzard_data(Some(set(3)), None, previous(true)),
+            (true, set(3), set(2))
+        );
+        assert_eq!(blizzard_data(Some(set(3)), None, previous(false)), unknown);
+        assert_eq!(blizzard_data(None, None, None), unknown);
+        assert_eq!(
+            blizzard_data(Some(set(3)), Some(set(4)), None),
+            (true, set(3), set(4))
+        );
+    }
 }
