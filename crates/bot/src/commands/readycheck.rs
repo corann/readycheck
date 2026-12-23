@@ -1,4 +1,4 @@
-use jiff::{SignedDuration, Timestamp};
+use jiff::Timestamp;
 use poise::serenity_prelude as serenity;
 use readycheck_core::CloseReason;
 use readycheck_core::starttime::{next_occurrence, parse_clock};
@@ -8,16 +8,13 @@ use super::{Context, Error, reply_private};
 use crate::readycheck::flow::{close, load_view};
 use crate::readycheck::{may_close, message_link};
 
-/// Without a start time, a readycheck stays open this long.
-const DEFAULT_OPEN: SignedDuration = SignedDuration::from_mins(60);
-
 /// Ask who is in for game night.
 #[poise::command(slash_command, guild_only)]
 pub async fn readycheck(
     ctx: Context<'_>,
-    #[description = "When we aim to start, e.g. 20:00 or 8pm; closes then (default: in 60 min)"]
+    #[description = "When we aim to start, e.g. 20:00 or 8pm; closes then"]
     #[max_length = 10]
-    start: Option<String>,
+    start: String,
     #[description = "e.g. 'Keys tonight?'"]
     #[max_length = 200]
     note: Option<String>,
@@ -28,23 +25,16 @@ pub async fn readycheck(
     };
 
     let now = Timestamp::now();
-    let deadline = match start.as_deref() {
-        None => now + DEFAULT_OPEN,
-        Some(input) => match parse_clock(input) {
-            Some(time) => {
-                next_occurrence(time, &now.to_zoned_datetime(app.timezone.clone())).timestamp()
-            }
-            None => {
-                return reply_private(
-                    ctx,
-                    format!(
-                        "I couldn't read the start time `{input}`. Use e.g. `20:00`, `20:30` or `8pm`."
-                    ),
-                )
-                .await;
-            }
-        },
+    let Some(time) = parse_clock(&start) else {
+        return reply_private(
+            ctx,
+            format!(
+                "I couldn't read the start time `{start}`. Use e.g. `20:00`, `20:30` or `8pm`."
+            ),
+        )
+        .await;
     };
+    let deadline = next_occurrence(time, &now.to_zoned_datetime(app.timezone.clone())).timestamp();
 
     if let Some(open) = app.store.open_readycheck_in_guild(guild_id.get()).await? {
         let link = open

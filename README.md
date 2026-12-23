@@ -2,7 +2,7 @@
 
 A Discord bot that helps a World of Warcraft group decide what to do on game night.
 
-1. Someone runs `/readycheck`.
+1. Someone runs `/readycheck` with a start time.
 2. Everyone answers with the character(s) they want to play and, optionally, what they'd like to do
    (Mythic+, delves, achievements, campaign).
 3. Once everyone has answered or the timeout hits, the bot suggests activities that most of the
@@ -43,7 +43,7 @@ cargo run -p readycheck-bot
 
 | Command                              | What it does                                            |
 |--------------------------------------|---------------------------------------------------------|
-| `/readycheck [start] [note]`         | Ask who is in; closes at `start` (e.g. `20:00`, default in 60 min) |
+| `/readycheck <start> [note]`         | Ask who is in; closes at `start` (e.g. `20:00`) |
 | `/readycheck-close`                  | Close the open readycheck, e.g. if its message was deleted (initiator or Manage Server) |
 | `/help [public]`                     | How the bot works and all commands (only you, or everyone) |
 | `/char add <names> [realm] [roles] [same_account]` | Register characters: `Name1, Name2-Other Realm`; the realm autocompletes and defaults to the server's; `same_account` also offers your other characters from the guild |

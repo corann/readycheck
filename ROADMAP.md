@@ -26,7 +26,7 @@ Status legend: `[x]` done · `[ ]` open · `[~]` in progress
 - [x] Back off and retry on HTTP 429 (honours `Retry-After` up to 30 s)
 
 ## Phase 2 – Readycheck flow
-- [x] `/readycheck [start] [note]` posts a status embed and pings the regulars; `start` is the
+- [x] `/readycheck <start> [note]` posts a status embed and pings the regulars; `start` is the
   planned start time (e.g. `20:00`, in `TIMEZONE`), and the readycheck closes then
 - [x] Buttons: "I'm in" (character multi-select, then preference select), "Not tonight", "Close"
 - [x] Live-updating embed as answers arrive; answers can be changed while open
